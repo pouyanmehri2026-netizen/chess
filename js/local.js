@@ -2,14 +2,14 @@
 // so the bots answer instantly and keep working even when the game server is offline.
 // Includes Gotham Chess: custom 1–2500 Elo, iconic lines, eye-lightning blunder takeback,
 // repeat-blunder piece laser vaporization, and winning-position stalemate laser massacre!
-import { Chess } from "./vendor/chess.js?v=41fd6f42da";
-import { GameView, START_FEN, CLS } from "./gameview.js?v=41fd6f42da";
-import { getEngine } from "./engine.js?v=41fd6f42da";
-import { t, fa } from "./i18n.js?v=41fd6f42da";
-import "./i18n3.js?v=41fd6f42da";
-import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=41fd6f42da";
-import { play } from "./sound.js?v=41fd6f42da";
-import * as api from "./api.js?v=41fd6f42da";
+import { Chess } from "./vendor/chess.js?v=ad29479bd7";
+import { GameView, START_FEN, CLS } from "./gameview.js?v=ad29479bd7";
+import { getEngine } from "./engine.js?v=ad29479bd7";
+import { t, fa } from "./i18n.js?v=ad29479bd7";
+import "./i18n3.js?v=ad29479bd7";
+import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=ad29479bd7";
+import { play } from "./sound.js?v=ad29479bd7";
+import * as api from "./api.js?v=ad29479bd7";
 
 // How each bot chooses its moves (levels match the Bale bot: club 1–11, Stockfish 21–28, Gotham 30).
 const PLAY = {
@@ -45,7 +45,7 @@ function cfgForCustomElo(rawElo) {
 
 let BOTS = null;
 export async function loadBots() {
-  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=41fd6f42da")).json();
+  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=ad29479bd7")).json();
   return BOTS;
 }
 export function botName(b) { return (b.title ? b.title + " " : "") + (fa() ? b.name_fa : b.name); }
@@ -508,11 +508,11 @@ export class LocalGame {
       this.view.board.setMarks([{ sq: legal.to, color: bCls.color, icon: bCls.icon, tint: "rgba(214,58,50,.42)" }]);
 
       if (!isRepeat) {
-        // 1st time blundering: small eye lightnings + warning + move the piece back + lightning goes away!
+        // 1st time blundering: silent tiny yellow eye lightnings + small glowing yellow dot for ~1 second + move piece back!
         this.view.setGothamLightning(true);
-        play("lightning");
-        this.say("blunder_warn", 1, 5600);
-        await sleep(660);
+        if (legal.piece === "r") this.say("rook", 1, 7500);
+        else this.say("blunder_warn", 1, 7500);
+        await sleep(680);
         if (!this.alive || this.s.over) return;
 
         this.view.board.setMarks([]);
@@ -522,9 +522,8 @@ export class LocalGame {
         this.s.turnAt = Date.now();
         this.s.warnedBlunders.push(exactKey, pieceMoveKey);
         this.rebuild({ animate: true });
-        play("move_opp");
 
-        await sleep(170);
+        await sleep(320);
         if (!this.alive) return;
         this.view.setGothamLightning(false);
         this.busyFx = false;
@@ -575,10 +574,11 @@ export class LocalGame {
       return;
     }
 
-    // Not a blunder: normal Gotham chatter + Gotham's reply!
+    // Not a blunder: contextual Cursed Gotham lines + Gotham's reply!
     this.busyFx = false;
-    if (m && (m.piece === "r" || m.captured === "r") && Math.random() < 0.55) this.say("rook", 1);
-    else if (m && m.captured && Math.random() < 0.55) this.say("hurt", 1);
+    if (m && (m.piece === "r" || m.captured === "r") && Math.random() < 0.7) this.say("rook", 1);
+    else if (m && m.captured === "p" && Math.random() < 0.7) this.say("pawn", 1);
+    else if (m && m.captured && Math.random() < 0.65) this.say("hurt", 1);
     this.updateUi();
     if (!this.s.over) this.think();
   }
@@ -598,12 +598,14 @@ export class LocalGame {
     this.view.status("");
     const m = this.apply(mv.lan);
     if (m && !this.s.over) {
-      if (this.bot?.gotham && m.piece === "r" && (m.captured || this.chess.inCheck() || Math.random() < 0.45)) {
-        this.say("rook", 1);
+      if (this.bot?.gotham) {
+        if (m.captured === "b") this.say("bishop", 1);
+        else if (m.captured === "q") this.say("queen", 1);
+        else if (m.piece === "r" && (m.captured || this.chess.inCheck() || Math.random() < 0.55)) this.say("rook", 1);
+        else if (m.captured || this.chess.inCheck()) this.say("taunt", 0.8);
+        else if (Math.random() < 0.35) this.say("taunt", 1);
       } else if (m.captured || this.chess.inCheck()) {
-        this.say("taunt", this.bot?.gotham ? 0.72 : 0.45);
-      } else if (this.bot?.gotham && Math.random() < 0.24) {
-        this.say("taunt", 1);
+        this.say("taunt", 0.45);
       }
     }
     this.updateUi();
@@ -782,4 +784,4 @@ export class LocalGame {
     }
   }
 }
-export const V = "41fd6f42da";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "ad29479bd7";  // the site version this file belongs to (main.js reloads the page after an update)

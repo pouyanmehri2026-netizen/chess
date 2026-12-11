@@ -1,9 +1,9 @@
 // The admin panel (#/admin): dashboard, players, titles & tags, fair play, reports, chat, games,
 // broadcast, settings and the log. Only for accounts with a role (owner / admin / mod).
-import * as api from "./api.js?v=41fd6f42da";
-import { t, fa, extend } from "./i18n.js?v=41fd6f42da";
-import { esc, toast, store, modal, confirmBox, titleHtml, tagHtml, nameHtml, timeAgo, dateText, profileHref } from "./util.js?v=41fd6f42da";
-import { loadMe, isStaff } from "./session.js?v=41fd6f42da";
+import * as api from "./api.js?v=ad29479bd7";
+import { t, fa, extend } from "./i18n.js?v=ad29479bd7";
+import { esc, toast, store, modal, confirmBox, titleHtml, tagHtml, nameHtml, timeAgo, dateText, profileHref } from "./util.js?v=ad29479bd7";
+import { loadMe, isStaff } from "./session.js?v=ad29479bd7";
 
 extend({
   a_dash: ["Dashboard", "داشبورد"], a_players: ["Players", "بازیکنان"], a_tags: ["Titles & tags", "عنوان و تگ"],
@@ -67,7 +67,7 @@ export async function renderAdmin(view, nav, params) {
   }
   const owner = me.role === "owner", admin = owner || me.role === "admin";
   let tab = params.tab || store.get("admTab") || "dash";
-  const X = await import("./adminx.js?v=41fd6f42da");
+  const X = await import("./adminx.js?v=ad29479bd7");
   const tabs = [["dash", "📊"], ["players", "👥"], ...(admin ? [["events", "🎉"], ["badges", "🏅"], ["boards", "🎨"], ["bots", "🤖"], ["giveall", "🎁"]] : []),
     ["tags", "🏷️"], ["modes", "🎲"], ["fair", "⚖️"], ["reports", "⚑"], ["chat", "💬"], ["games", "♟"],
     ...(owner ? [["broadcast", "📣"]] : []), ...(admin ? [["settings", "⚙️"], ["log", "📜"]] : [])];
@@ -419,4 +419,4 @@ export async function renderAdmin(view, nav, params) {
   go(tab);
   return { destroy() {} };
 }
-export const V = "41fd6f42da";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "ad29479bd7";  // the site version this file belongs to (main.js reloads the page after an update)

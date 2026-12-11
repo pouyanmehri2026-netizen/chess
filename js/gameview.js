@@ -1,11 +1,11 @@
 // The game screen shared by online games, bot games, spectating and Game Review:
 // player bars + clocks, the locked board, move list / history browsing, review panel, end-of-game card.
-import { Board, sqXY } from "./board.js?v=41fd6f42da";
-import { Chess } from "./vendor/chess.js?v=41fd6f42da";
-import { t, fa } from "./i18n.js?v=41fd6f42da";
-import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=41fd6f42da";
-import "./i18n3.js?v=41fd6f42da";
-import { play, playMove, soundOn, setSound } from "./sound.js?v=41fd6f42da";
+import { Board, sqXY } from "./board.js?v=ad29479bd7";
+import { Chess } from "./vendor/chess.js?v=ad29479bd7";
+import { t, fa } from "./i18n.js?v=ad29479bd7";
+import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=ad29479bd7";
+import "./i18n3.js?v=ad29479bd7";
+import { play, playMove, soundOn, setSound } from "./sound.js?v=ad29479bd7";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -499,12 +499,14 @@ export class GameView {
     el.innerHTML = html || "";
   }
 
-  say(color, text, ms = 7500) {
+  say(color, text, ms = 8000) {
     const bar = this.$(`.pbar[data-color="${color}"]`);
     const el = bar && bar.querySelector(".bubble");
     if (!el || !text) return;
-    el.textContent = text;
-    el.scrollTop = 0;
+    let sp = el.firstElementChild;
+    if (!sp) { sp = document.createElement("span"); el.appendChild(sp); }
+    sp.textContent = text;
+    sp.scrollTop = 0;
     el.classList.add("on");
     bar.classList.add("speaking");
     clearTimeout(el._t);

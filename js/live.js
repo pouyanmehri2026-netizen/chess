@@ -1,9 +1,9 @@
 // Live things on every page: the owner's event ("admin abuse") banner with its countdown and effects
 // (confetti, snow, fireworks…), the Board Designer's newest boards, and the move-dot style.
-import * as api from "./api.js?v=41fd6f42da";
-import { t, fa } from "./i18n.js?v=41fd6f42da";
-import "./i18n3.js?v=41fd6f42da";
-import { store, esc, sleep } from "./util.js?v=41fd6f42da";
+import * as api from "./api.js?v=ad29479bd7";
+import { t, fa } from "./i18n.js?v=ad29479bd7";
+import "./i18n3.js?v=ad29479bd7";
+import { store, esc, sleep } from "./util.js?v=ad29479bd7";
 
 // ───────── move dots (always visible on every board) ─────────
 export const DOTS = ["bold", "ring", "glow", "big", "classic"];
@@ -160,4 +160,4 @@ function startFx() {
   }, kind === "snow" ? 260 : 420);
 }
 
-export const V = "41fd6f42da";
+export const V = "ad29479bd7";
