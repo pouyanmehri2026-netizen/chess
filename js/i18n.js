@@ -1,5 +1,5 @@
 // English / فارسی texts of the website.
-import { store } from "./util.js?v=ad29479bd7";
+import { store } from "./util.js?v=a5fee7f3f4";
 
 const T = {
   // navigation

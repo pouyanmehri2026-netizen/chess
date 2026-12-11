@@ -2,14 +2,14 @@
 // so the bots answer instantly and keep working even when the game server is offline.
 // Includes Gotham Chess: custom 1–2500 Elo, iconic lines, eye-lightning blunder takeback,
 // repeat-blunder piece laser vaporization, and winning-position stalemate laser massacre!
-import { Chess } from "./vendor/chess.js?v=ad29479bd7";
-import { GameView, START_FEN, CLS } from "./gameview.js?v=ad29479bd7";
-import { getEngine } from "./engine.js?v=ad29479bd7";
-import { t, fa } from "./i18n.js?v=ad29479bd7";
-import "./i18n3.js?v=ad29479bd7";
-import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=ad29479bd7";
-import { play } from "./sound.js?v=ad29479bd7";
-import * as api from "./api.js?v=ad29479bd7";
+import { Chess } from "./vendor/chess.js?v=a5fee7f3f4";
+import { GameView, START_FEN, CLS } from "./gameview.js?v=a5fee7f3f4";
+import { getEngine } from "./engine.js?v=a5fee7f3f4";
+import { t, fa } from "./i18n.js?v=a5fee7f3f4";
+import "./i18n3.js?v=a5fee7f3f4";
+import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=a5fee7f3f4";
+import { play } from "./sound.js?v=a5fee7f3f4";
+import * as api from "./api.js?v=a5fee7f3f4";
 
 // How each bot chooses its moves (levels match the Bale bot: club 1–11, Stockfish 21–28, Gotham 30).
 const PLAY = {
@@ -45,7 +45,7 @@ function cfgForCustomElo(rawElo) {
 
 let BOTS = null;
 export async function loadBots() {
-  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=ad29479bd7")).json();
+  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=a5fee7f3f4")).json();
   return BOTS;
 }
 export function botName(b) { return (b.title ? b.title + " " : "") + (fa() ? b.name_fa : b.name); }
@@ -784,4 +784,4 @@ export class LocalGame {
     }
   }
 }
-export const V = "ad29479bd7";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "a5fee7f3f4";  // the site version this file belongs to (main.js reloads the page after an update)
