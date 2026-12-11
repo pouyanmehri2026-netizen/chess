@@ -1,11 +1,11 @@
 // The two menu pages: Play (online matchmaking, friend invites, resume) and Bots (pick an opponent).
-import { t, fa } from "./i18n.js?v=fd61796546";
-import "./i18n3.js?v=fd61796546";
-import { store, esc, toast, sleep, confirmBox, titleHtml, nameHtml, modal } from "./util.js?v=fd61796546";
-import * as api from "./api.js?v=fd61796546";
-import { loadBots, botName } from "./local.js?v=fd61796546";
-import { play } from "./sound.js?v=fd61796546";
-import { loadMe as sessionMe } from "./session.js?v=fd61796546";
+import { t, fa } from "./i18n.js?v=880d05e274";
+import "./i18n3.js?v=880d05e274";
+import { store, esc, toast, sleep, confirmBox, titleHtml, nameHtml, modal } from "./util.js?v=880d05e274";
+import * as api from "./api.js?v=880d05e274";
+import { loadBots, botName } from "./local.js?v=880d05e274";
+import { play } from "./sound.js?v=880d05e274";
+import { loadMe as sessionMe } from "./session.js?v=880d05e274";
 
 // the game modes offered right on the Play page (all of them are on #/modes)
 const QUICK_MODES = [["standard", "♟️"], ["960", "🎲"], ["koth", "👑"], ["3check", "✚"], ["atomic", "💥"], ["crazyhouse", "🪂"],
@@ -151,7 +151,7 @@ export function renderPlay(view, nav) {
         try {
           const r = await api.post("invite", { t: u, tc, rated: mode === "standard" || mode === "960", mode, color, l: fa() ? "fa" : "en" });
           if (!r.code) { toast(r.error || t("offline")); return false; }
-          const { inviteModal } = await import("./modes.js?v=fd61796546");
+          const { inviteModal } = await import("./modes.js?v=880d05e274");
           inviteModal(r);
           return true;
         } catch { toast(t("offline")); return false; }
@@ -245,23 +245,45 @@ function miniBoard(el) {
 }
 
 // ───────── Bots ─────────
+function gothamTier(elo) {
+  if (elo <= 50) return fa() ? "۱ الو: کلم‌پلو شطرنجی 🥔" : "1 Elo: Pure Potato Chess 🥔";
+  if (elo < 500) return fa() ? "چطور در شطرنج ببازیم 💀" : "How to Lose at Chess 💀";
+  if (elo < 1100) return fa() ? "ستاره Guess the Elo 🤡" : "Guess the Elo Contestant 🤡";
+  if (elo === 1660) return fa() ? "۱۶۶۰! سر حرکت ۶ مهره مفت داد!! 🎵" : "1660! Hung a piece on move 6!! 🎵";
+  if (elo < 1800) return fa() ? "قربانی‌کننده THE ROOOOK!! 🏰" : "THE ROOOOOOK Sacrificer 🏰";
+  if (elo < 2300) return fa() ? "سطح خطر حداکثر ⚡" : "Maximum Danger Levels ⚡";
+  return fa() ? "استاد بین‌المللی لوی رازمن (حداکثر قدرت) 👀🔥" : "IM Levy Rozman Peak Form 👀🔥";
+}
+
+function botAvHtml(b, sizeCls) {
+  if (b.avatar) {
+    return `<div class="av bot ${sizeCls} has-img${b.gotham ? " gotham-av" : ""}" style="background:${esc(b.color)}"><img src="${esc(b.avatar)}" alt="${esc(b.name)}">${b.gotham ? '<i class="geye l"></i><i class="geye r"></i>' : ""}</div>`;
+  }
+  return `<div class="av bot ${sizeCls}" style="background:${esc(b.color)}">${esc(b.initials)}</div>`;
+}
+
 export async function renderBots(view, nav) {
   const bots = await loadBots();
   const beaten = new Set(store.get("beaten", []));
   const saved = store.get("botgame");
-  const pick = store.get("botPick", { level: 3, color: "w", tc: "none" });
-  const card = (b) => `<button class="bot-card${beaten.has(b.level) ? " beat" : ""}" data-l="${b.level}">
-    <div class="av bot lg" style="background:${esc(b.color)}">${esc(b.initials)}</div>
+  const pick = store.get("botPick", { level: 30, color: "w", tc: "none" });
+  let gothamElo = Math.max(1, Math.min(2500, parseInt(store.get("gothamElo", 1660), 10) || 1660));
+  const card = (b) => `<button class="bot-card${b.gotham ? " gotham-card" : ""}${beaten.has(b.level) ? " beat" : ""}" data-l="${b.level}">
+    ${botAvHtml(b, "lg")}
     <div class="bc-n" dir="auto">${b.title ? `<span class="ttl">${esc(b.title)}</span>` : ""}${esc(fa() ? b.name_fa : b.name)}</div>
-    <div class="bc-r">${b.elo}</div>${beaten.has(b.level) ? `<span class="bc-ok" title="${t("beaten")}">✓</span>` : ""}</button>`;
-  const club = bots.filter((b) => b.group === "club"), eng = bots.filter((b) => b.group !== "club");
+    <div class="bc-r">${b.gotham ? `<span class="g-elo-lbl">${gothamElo}</span> <small class="muted">(1–2500)</small>` : b.elo}</div>${beaten.has(b.level) ? `<span class="bc-ok" title="${t("beaten")}">✓</span>` : ""}</button>`;
+  const creators = bots.filter((b) => b.group === "creator");
+  const club = bots.filter((b) => b.group === "club"), eng = bots.filter((b) => b.group === "engine");
   let extra = [];  // the Bot Creator's bots and AI models (they play on the game server)
   view.innerHTML = `<div class="page bots-page">
     <div class="page-h"><h1>🤖 ${t("bots_title")}</h1><p class="muted">${t("bots_sub")}</p>
       <p class="muted small">🎲 <a href="#/modes">${fa() ? "هر رباتی را در هر حالت بازی یا از هر وضعیتی بازی کن →" : "Play any bot in any game mode or from any position →"}</a></p></div>
     ${saved && !saved.over ? `<a class="resume-card" href="#/bot"><span class="dot-live"></span><b>${esc(t("resume_bot", { name: botName(bots.find((b) => b.level === saved.level) || bots[0]) }))}</b></a>` : ""}
     <div class="bots-layout">
-      <div class="bots-list"><div class="xbots"></div><h2>${t("club")}</h2><div class="bot-grid">${club.map(card).join("")}</div>
+      <div class="bots-list">
+        ${creators.length ? `<h2>⚡ ${t("featured_bots")}</h2><div class="bot-grid creator-grid">${creators.map(card).join("")}</div>` : ""}
+        <div class="xbots"></div>
+        <h2>${t("club")}</h2><div class="bot-grid">${club.map(card).join("")}</div>
         <h2>${t("engines")}</h2><div class="bot-grid">${eng.map(card).join("")}</div></div>
       <div class="bot-setup"></div>
     </div></div>`;
@@ -310,7 +332,7 @@ export async function renderBots(view, nav) {
     setup.classList.add("open");
     if (scroll && window.innerWidth < 900) setup.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
-  import("./modes.js?v=fd61796546").then(({ customBots }) => customBots()).then((list) => {
+  import("./modes.js?v=880d05e274").then(({ customBots }) => customBots()).then((list) => {
     extra = list || [];
     const box = view.querySelector(".xbots");
     if (!box || !extra.length) return;
@@ -327,25 +349,69 @@ export async function renderBots(view, nav) {
     const b = bots.find((x) => x.level === level) || bots[0];
     sel.level = b.level;
     view.querySelectorAll(".bot-card").forEach((c) => c.classList.toggle("sel", +c.dataset.l === b.level));
-    setup.innerHTML = `<div class="bs-card">
-      <div class="bs-top"><div class="av bot xl" style="background:${esc(b.color)}">${esc(b.initials)}</div>
+    const shownElo = b.gotham ? gothamElo : b.elo;
+    setup.innerHTML = `<div class="bs-card${b.gotham ? " gotham-setup" : ""}">
+      <div class="bs-top">${botAvHtml(b, "xl")}
         <div><div class="bs-name" dir="auto">${b.title ? `<span class="ttl">${esc(b.title)}</span>` : ""}${esc(fa() ? b.name_fa : b.name)}</div>
-        <div class="bs-meta">${t("rating")} <b>${b.elo}</b> · ${esc(fa() ? b.city_fa : b.city)}</div></div></div>
+        <div class="bs-meta">${t("rating")} <b class="bs-elo-val">${shownElo}</b> · ${esc(fa() ? b.city_fa : b.city)}</div></div></div>
       <p class="bs-bio" dir="auto">${esc(fa() ? b.bio_fa : b.bio)}</p>
+      ${b.gotham ? `<div class="gotham-elo-box">
+        <div class="bs-label">⚡ ${t("choose_elo")}</div>
+        <div class="g-elo-row" dir="ltr">
+          <input type="range" class="g-elo-range" min="${b.elo_min || 1}" max="${b.elo_max || 2500}" step="1" value="${gothamElo}">
+          <input type="number" class="g-elo-num" min="${b.elo_min || 1}" max="${b.elo_max || 2500}" value="${gothamElo}">
+        </div>
+        <div class="g-elo-presets" dir="ltr">${[1, 250, 800, 1660, 2500].map((v) => `<button type="button" data-ge="${v}" class="${gothamElo === v ? "on" : ""}">${v}</button>`).join("")}</div>
+        <div class="g-elo-tier">${esc(gothamTier(gothamElo))}</div>
+      </div>` : ""}
       <div class="bs-label">${t("choose_color")}</div>
       <div class="seg colors">${[["w", "♔ " + t("white")], ["r", "🎲 " + t("random")], ["b", "♚ " + t("black")]].map(([c, l]) =>
         `<button data-c="${c}" class="${sel.color === c ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="bs-label">${t("choose_tc")}</div>
       <div class="seg tcs">${BOT_TC.map((c) => `<button data-t="${c}" class="${sel.tc === c ? "on" : ""}">${c === "none" ? "♾ " + t("no_timer") : c}</button>`).join("")}</div>
+      ${(() => {
+        const efen = store.get("editorFen");
+        const hasPos = efen && efen.split(" ")[0] !== "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+        if (!sel.start || (sel.start === "editor" && !hasPos)) sel.start = "normal";
+        return hasPos ? `<div class="bs-label">${t("play_from")}</div><div class="seg">${[["normal", "♟ " + t("normal_start")], ["editor", "🧩 " + t("editor")]].map(([k, l]) =>
+          `<button data-st="${k}" class="${sel.start === k ? "on" : ""}">${l}</button>`).join("")}</div>` : "";
+      })()}
       <button class="btn primary huge bs-go">${t("start")}</button></div>`;
+    if (b.gotham) {
+      const range = setup.querySelector(".g-elo-range");
+      const num = setup.querySelector(".g-elo-num");
+      const tier = setup.querySelector(".g-elo-tier");
+      const metaVal = setup.querySelector(".bs-elo-val");
+      const syncElo = (val, fromInput = false) => {
+        const clamped = Math.max(b.elo_min || 1, Math.min(b.elo_max || 2500, parseInt(val, 10) || 1));
+        gothamElo = clamped;
+        store.set("gothamElo", clamped);
+        range.value = String(clamped);
+        if (!fromInput) num.value = String(clamped);
+        metaVal.textContent = String(clamped);
+        tier.textContent = gothamTier(clamped);
+        const cardLbl = view.querySelector(".g-elo-lbl");
+        if (cardLbl) cardLbl.textContent = String(clamped);
+        setup.querySelectorAll("[data-ge]").forEach((p) => p.classList.toggle("on", +p.dataset.ge === clamped));
+      };
+      range.oninput = () => syncElo(range.value, false);
+      num.oninput = () => { if (num.value !== "") syncElo(num.value, true); };
+      num.onblur = () => syncElo(num.value, false);
+      setup.querySelectorAll("[data-ge]").forEach((p) => p.onclick = () => syncElo(p.dataset.ge, false));
+    }
     setup.querySelectorAll("[data-c]").forEach((x) => x.onclick = () => { sel.color = x.dataset.c; show(sel.level); });
     setup.querySelectorAll("[data-t]").forEach((x) => x.onclick = () => { sel.tc = x.dataset.t; show(sel.level); });
+    setup.querySelectorAll("[data-st]").forEach((x) => x.onclick = () => { sel.start = x.dataset.st; show(sel.level); });
     setup.querySelector(".bs-go").onclick = async () => {
       const cur = store.get("botgame");
       if (cur && !cur.over && cur.moves.length > 1 && !(await confirmBox(t("confirm_leave"), t("new_game"), t("cancel")))) return;
       store.set("botPick", sel);
       store.del("botgame");
-      nav(`#/bot?level=${sel.level}&color=${sel.color}&tc=${encodeURIComponent(sel.tc)}&new=${Date.now()}`);
+      const eloParam = b.gotham ? `&elo=${gothamElo}` : "";
+      const efen = store.get("editorFen");
+      const hasPos = efen && efen.split(" ")[0] !== "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+      const fenParam = sel.start === "editor" && hasPos ? `&fen=${encodeURIComponent(efen)}` : "";
+      nav(`#/bot?level=${sel.level}&color=${sel.color}&tc=${encodeURIComponent(sel.tc)}${eloParam}${fenParam}&new=${Date.now()}`);
     };
     setup.classList.add("open");
     if (scroll && window.innerWidth < 900) setup.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -362,4 +428,4 @@ export async function renderBots(view, nav) {
   });
   return { destroy() {} };
 }
-export const V = "fd61796546";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "880d05e274";  // the site version this file belongs to (main.js reloads the page after an update)

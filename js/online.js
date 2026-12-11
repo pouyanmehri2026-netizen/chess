@@ -1,14 +1,14 @@
 // Online games (play or watch) against people, through the Chess bot's game server,
 // and the Game Review page (server review for saved games, in-browser review for bot games).
-import { Chess } from "./vendor/chess.js?v=fd61796546";
-import { GameView, START_FEN, pieceSan, plainFen, WILD_ICON, lastSquares } from "./gameview.js?v=fd61796546";
-import { t, fa } from "./i18n.js?v=fd61796546";
-import { store, toast, confirmBox, sleep, esc } from "./util.js?v=fd61796546";
-import { play } from "./sound.js?v=fd61796546";
-import * as api from "./api.js?v=fd61796546";
-import { reviewGame, openingName } from "./reviewer.js?v=fd61796546";
-import { loadBots, botName } from "./local.js?v=fd61796546";
-import { GameChat } from "./chat.js?v=fd61796546";
+import { Chess } from "./vendor/chess.js?v=880d05e274";
+import { GameView, START_FEN, pieceSan, plainFen, WILD_ICON, lastSquares } from "./gameview.js?v=880d05e274";
+import { t, fa } from "./i18n.js?v=880d05e274";
+import { store, toast, confirmBox, sleep, esc } from "./util.js?v=880d05e274";
+import { play } from "./sound.js?v=880d05e274";
+import * as api from "./api.js?v=880d05e274";
+import { reviewGame, openingName } from "./reviewer.js?v=880d05e274";
+import { loadBots, botName } from "./local.js?v=880d05e274";
+import { GameChat } from "./chat.js?v=880d05e274";
 
 const CLIENT = store.get("client") || (() => { const c = Math.random().toString(36).slice(2, 12); store.set("client", c); return c; })();
 
@@ -288,7 +288,7 @@ export class OnlineGame {
       try {  // show the move at once; the server confirms a moment later
         const c = new Chess(plainFen(st.fen));
         const m = c.move({ from, to, promotion: uci[4] || undefined });
-        this.view.pushMove(c.fen(), m.san, uci, { animate: !(meta && meta.drag) });
+        this.view.pushMove(c.fen(), m.san, uci, { animate: true });
         optimistic = true;
       } catch { /* Chess960 castling etc.: wait for the server */ }
     }
@@ -371,10 +371,15 @@ export class ReviewPage {
     const players = {};
     const botColor = g.color === "w" ? "b" : "w";
     players[g.color] = { name: me?.name || t("you"), elo: me?.elo || "" };
-    players[botColor] = { name: botName(bot), elo: bot.elo, bot: true, color: bot.color, initials: bot.initials, title: bot.title };
-    const rv = await reviewGame(g.fen || START_FEN, g.moves, (p) => this.alive && this.progress(p));
+    players[botColor] = {
+      name: botName(bot), elo: g.customElo || bot.elo, bot: true, color: bot.color,
+      initials: bot.initials, title: bot.title, avatar: bot.avatar || "", gotham: !!bot.gotham,
+    };
+    const rv = await reviewGame(g.fen || START_FEN, g.moves, (p) => this.alive && this.progress(p), g.fens || null, g.sans || null);
     if (!this.alive) return;
-    this.show(rv, players, g.color, { title: g.over ? (g.over.winner === null ? t("draw_title") : g.over.winner === g.color ? t("you_won") : t("you_lost")) : "", subtitle: g.over ? t("by", { reason: t("r_" + g.over.reason) }) : "" });
+    const title = !g.over ? "" : g.over.reason === "gotham_laser" ? t("gotham_won")
+      : g.over.winner === null ? t("draw_title") : g.over.winner === g.color ? t("you_won") : t("you_lost");
+    this.show(rv, players, g.color, { title, subtitle: g.over ? t("by", { reason: t("r_" + g.over.reason) }) : "" });
   }
 
   async show(rv, players, me, st) {
@@ -476,4 +481,4 @@ export class ReviewPage {
 }
 
 export { pieceSan };
-export const V = "fd61796546";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "880d05e274";  // the site version this file belongs to (main.js reloads the page after an update)

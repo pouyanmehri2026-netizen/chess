@@ -40,10 +40,10 @@ export function parseFen(fen) {
   return map;
 }
 
-function tr(x, y) { return `translate(${x * 100}%,${y * 100}%)`; }
+function tr(x, y) { return `translate3d(${x * 100}%,${y * 100}%,0)`; }
 
 // piece animation style (Settings, like chess.com) and how long a move's glide takes (the looks: css/v3.css)
-const ANIM_MS = { none: 0, fast: 130, natural: 250, arcade: 370, slow: 460 };
+const ANIM_MS = { none: 0, fast: 80, natural: 135, arcade: 320, slow: 260 };
 const animStyle = () => (ANIM_MS[document.documentElement.dataset.anim] !== undefined ? document.documentElement.dataset.anim : "natural");
 // move dots are tinted for the square they're on (light/dark), so they show on every board design
 const shade = (sq) => ((sq.charCodeAt(0) - 97 + sq.charCodeAt(1) - 49) % 2 ? " on-l" : " on-d");
@@ -73,11 +73,13 @@ export class Board {
     this.pos = new Map();
     this.els = new Map();
     this.promo = null;
+    this._dragLanded = null;
     root.classList.add("cb");
-    root.innerHTML = '<div class="cb-sq"></div><div class="cb-hl"></div><div class="cb-co"></div>' +
+    root.innerHTML = '<div class="cb-sq"></div><div class="cb-hl"></div><div class="cb-hv"><div class="hl hover" hidden></div></div><div class="cb-co"></div>' +
       '<div class="cb-de"></div><div class="cb-pc"></div><svg class="cb-svg" viewBox="0 0 8 8"></svg>' +
-      '<div class="cb-mk"></div><div class="cb-promo"></div>';
-    [this.lSq, this.lHl, this.lCo, this.lDe, this.lPc, this.lSvg, this.lMk, this.lPromo] = root.children;
+      '<div class="cb-mk"></div><div class="cb-fx"></div><div class="cb-promo"></div>';
+    [this.lSq, this.lHl, this.lHv, this.lCo, this.lDe, this.lPc, this.lSvg, this.lMk, this.lFx, this.lPromo] = root.children;
+    this.elHover = this.lHv.firstChild;
     this._down = (e) => this.down(e);
     this._move = (e) => this.pmove(e);
     this._up = (e) => this.up(e);
@@ -105,6 +107,8 @@ export class Board {
   }
 
   setPosition(fen, animate) {
+    const landed = this._dragLanded;
+    this._dragLanded = null;
     const style = animStyle();
     if (style === "none") animate = false;
     const ms = ANIM_MS[style];
@@ -137,27 +141,35 @@ export class Board {
         el.className = "pc";
         el.dataset.c = code;
         el.style.transform = tr(...sqXY(sq, this.orient));
-        if (animate && prev.size) { el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 380); }  // pops in
+        if (animate && prev.size && style === "arcade") {
+          el.classList.add("pop");
+          setTimeout(() => el.classList.remove("pop"), 280);
+        }
         this.lPc.appendChild(el);
         keep.set(sq, el);
       }
     }
     for (const f of free) {
       if (!f) continue;
-      if (animate) {
-        f.el.classList.remove("lift", "anim", "pop");
-        f.el.classList.add("gone");  // a taken piece fades away (arcade: knocked flying)
-        setTimeout(() => f.el.remove(), style === "arcade" ? 340 : 230);
+      const instant = !animate || (landed && f.sq === landed);
+      if (!instant) {
+        f.el.classList.remove("lift", "anim", "pop", "dragging");
+        f.el.classList.add("gone");
+        setTimeout(() => f.el.remove(), style === "arcade" ? 300 : Math.min(110, ms));
       } else f.el.remove();
     }
     for (const [el, sq] of moved) {
+      const wasDragging = el.classList.contains("dragging");
       el.classList.remove("dragging");
       const t = tr(...sqXY(sq, this.orient));
-      if (animate) {
-        el.classList.add("anim");  // glides over (lifted, with a shadow) and settles when it lands
+      const gen = (el._animGen = (el._animGen || 0) + 1);
+      clearTimeout(el._t);
+      if (animate && sq !== landed && !wasDragging) {
+        el.classList.add("anim");
+        // ensure browser registers starting transform before applying target
+        void el.offsetWidth;
         el.style.transform = t;
-        clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.remove("anim"), ms + 40);
+        el._t = setTimeout(() => { if (el._animGen === gen) el.classList.remove("anim"); }, ms + 25);
       } else {
         el.classList.remove("anim");
         el.style.transform = t;
@@ -260,14 +272,24 @@ export class Board {
     for (const s of this.shapes) if (!s.to || s.to === s.from) add(s.from, "mark", `background:${MARK_COLORS[s.color] || MARK_COLORS.red}`);
     if (this.checkSq) add(this.checkSq, "check");
     if (this.hintSq) add(this.hintSq, "hint");
-    if (this.hover) add(this.hover, "hover");
     this.lHl.innerHTML = parts.join("");
+    this.setHover(this.hover);
     this.animatePieces();
   }
 
-  // the picked-up piece floats; a king that's just been put in check shakes (the looks: site/css/v3.css)
+  setHover(sq) {
+    this.hover = sq || null;
+    if (!this.elHover) return;
+    if (!this.hover) { this.elHover.hidden = true; return; }
+    const [x, y] = sqXY(this.hover, this.orient);
+    this.elHover.style.transform = tr(x, y);
+    this.elHover.hidden = false;
+  }
+
+  // Chess.com-clean: pieces stay grounded when selected (only arcade mode bobs); a king in check shakes
   animatePieces() {
-    for (const [sq, el] of this.els) el.classList.toggle("lift", sq === this.sel);
+    const arcade = animStyle() === "arcade";
+    for (const [sq, el] of this.els) el.classList.toggle("lift", arcade && sq === this.sel);
     if (this.checkSq === this._shook) return;
     this._shook = this.checkSq;
     const k = this.checkSq && this.els.get(this.checkSq);
@@ -349,6 +371,31 @@ export class Board {
     return xySq(x, y, this.orient);
   }
 
+  // Chess.com castling shortcut: clicking or dropping King onto its own castling Rook
+  resolveDest(from, to, list) {
+    if (!to) return null;
+    if (list.includes(to)) return to;
+    const code = this.pos.get(from) || "";
+    const target = this.pos.get(to) || "";
+    if (code[1] === "K" && target === code[0] + "R" && from[0] === "e" && from[1] === to[1]) {
+      const castleTo = to[0] === "h" ? "g" + from[1] : to[0] === "a" ? "c" + from[1] : null;
+      if (castleTo && list.includes(castleTo)) return castleTo;
+    }
+    return null;
+  }
+
+  _placeDrag(d, clientX, clientY) {
+    if (!d.el) return;
+    const r = d.rect;
+    const size = r.width / 8;
+    const touchLift = d.touch ? size * 0.42 : 0;
+    const minX = -size * 0.45, maxX = r.width - size * 0.55;
+    const minY = -size * 0.45, maxY = r.height - size * 0.55;
+    const x = Math.max(minX, Math.min(maxX, clientX - r.left - size / 2));
+    const y = Math.max(minY, Math.min(maxY, clientY - r.top - size / 2 - touchLift));
+    d.el.style.transform = `translate3d(${x}px,${y}px,0)`;
+  }
+
   down(e) {
     if (this.promo) return;
     const sq = this.squareAt(e);
@@ -374,9 +421,10 @@ export class Board {
     }
     if (this.sel && this.sel !== sq) {
       const { list, pre } = this.destsOf(this.sel);
-      if (list.includes(sq)) {
+      const dest = this.resolveDest(this.sel, sq, list);
+      if (dest) {
         const from = this.sel;
-        if (pre) this.setPremove(from, sq); else this.userMove(from, sq, false);
+        if (pre) this.setPremove(from, dest); else this.userMove(from, dest, false);
         return;
       }
     }
@@ -389,8 +437,16 @@ export class Board {
       this.renderDests();
       const el = this.els.get(sq);
       const r = this.root.getBoundingClientRect();
-      this.drag = { from: sq, el, x0: e.clientX, y0: e.clientY, started: false, wasSel, rect: r, id: e.pointerId };
-      this.root.setPointerCapture(e.pointerId);
+      const touch = e.pointerType === "touch";
+      this.drag = { from: sq, el, x0: e.clientX, y0: e.clientY, started: !touch, movedOut: false, wasSel, rect: r, id: e.pointerId, touch };
+      if (!touch && el) {
+        clearTimeout(el._t);
+        el.classList.remove("anim");
+        el.classList.add("dragging");
+        this._placeDrag(this.drag, e.clientX, e.clientY);
+        this.setHover(sq);
+      }
+      try { this.root.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
       return;
     }
     if (this.pre) this.cancelPremove();
@@ -406,17 +462,14 @@ export class Board {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
     if (!d.started) {
-      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < (e.pointerType === "mouse" ? 3 : 6)) return;
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
       d.started = true;
-      if (d.el) { d.el.classList.remove("anim"); d.el.classList.add("dragging"); }
+      if (d.el) { clearTimeout(d.el._t); d.el.classList.remove("anim"); d.el.classList.add("dragging"); }
     }
-    if (d.el) {
-      const size = d.rect.width / 8;
-      const x = e.clientX - d.rect.left - size / 2, y = e.clientY - d.rect.top - size / 2;
-      d.el.style.transform = `translate(${x}px,${y}px)`;
-    }
+    this._placeDrag(d, e.clientX, e.clientY);
     const sq = this.squareAt(e);
-    if (sq !== this.hover) { this.hover = sq; this.renderHl(); }
+    if (sq && sq !== d.from) d.movedOut = true;
+    if (sq !== this.hover) this.setHover(sq);
   }
 
   up(e) {
@@ -440,29 +493,40 @@ export class Board {
     const d = this.drag;
     if (!d) return;
     this.drag = null;
-    if (this.hover) { this.hover = null; }
-    const to = this.squareAt(e);
-    if (d.started) {
-      if (d.el) d.el.classList.remove("dragging");
+    this.setHover(null);
+    const rawTo = this.squareAt(e);
+    if (d.el) d.el.classList.remove("dragging");
+    if (d.started && rawTo && rawTo !== d.from) {
       const { list, pre } = this.destsOf(d.from);
-      if (to && to !== d.from && list.includes(to)) {
-        if (pre) { this.snapBack(d); this.setPremove(d.from, to); } else this.userMove(d.from, to, true);
+      const dest = this.resolveDest(d.from, rawTo, list);
+      if (dest) {
+        if (pre) { this.snapBack(d); this.setPremove(d.from, dest); }
+        else this.userMove(d.from, dest, true);
         return;
       }
+      // Illegal drop: Chess.com snaps piece back cleanly and keeps origin square selected
       this.snapBack(d);
-      if (to !== d.from) { this.sel = null; this.renderDests(); }
       this.renderHl();
       return;
     }
-    if (d.wasSel) { this.sel = null; this.renderDests(); }
+    // Released on origin square (or off-board): crisp instant placement, zero bounce
+    this.snapBack(d);
+    if (!rawTo) {
+      this.renderHl();
+      return;
+    }
+    if (d.wasSel && !d.movedOut) {
+      this.sel = null;
+      this.renderDests();
+    }
     this.renderHl();
   }
 
   snapBack(d) {
     if (!d.el) return;
-    d.el.classList.add("anim");
+    clearTimeout(d.el._t);
+    d.el.classList.remove("anim", "dragging");
     d.el.style.transform = tr(...sqXY(d.from, this.orient));
-    setTimeout(() => d.el.classList.remove("anim"), ANIM_MS[animStyle()] + 40);
   }
 
   setPremove(from, to) {
@@ -482,7 +546,15 @@ export class Board {
       this.askPromotion(from, to, code[0], drag);
       return;
     }
-    if (drag) { const el = this.els.get(from); if (el) el.style.transform = tr(...sqXY(to, this.orient)); }
+    if (drag) {
+      this._dragLanded = to;
+      const el = this.els.get(from);
+      if (el) {
+        clearTimeout(el._t);
+        el.classList.remove("anim", "dragging");
+        el.style.transform = tr(...sqXY(to, this.orient));
+      }
+    }
     this.renderHl();
     if (this.onMove) this.onMove(from, to, undefined, { drag });
   }
@@ -505,10 +577,11 @@ export class Board {
       this.lPromo.innerHTML = "";
       this.promo = null;
       if (!p) {
-        if (el) { el.classList.add("anim"); el.style.transform = tr(...sqXY(from, this.orient)); setTimeout(() => el.classList.remove("anim"), 230); }
+        if (el) { clearTimeout(el._t); el.classList.remove("anim", "dragging"); el.style.transform = tr(...sqXY(from, this.orient)); }
         this.renderHl();
         return;
       }
+      this._dragLanded = to;
       this.renderHl();
       if (this.onMove) this.onMove(from, to, p, { drag: true });
     };

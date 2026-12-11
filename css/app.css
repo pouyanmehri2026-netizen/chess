@@ -1,7 +1,7 @@
 /* Chess — website styles. Dark theme, green board, the board never moves while you play. */
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn-arabic-400.woff2?v=fd61796546") format("woff2"); font-weight: 400; font-display: swap;
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn-arabic-400.woff2?v=880d05e274") format("woff2"); font-weight: 400; font-display: swap;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
-@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn-arabic-700.woff2?v=fd61796546") format("woff2"); font-weight: 700 900; font-display: swap;
+@font-face { font-family: "Vazirmatn"; src: url("../fonts/vazirmatn-arabic-700.woff2?v=880d05e274") format("woff2"); font-weight: 700 900; font-display: swap;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 
 :root {
@@ -238,8 +238,9 @@ h2 { font-size: 17px; margin: 18px 0 10px; color: var(--text2); }
 .ov-l b { color: #fff; }
 .ov-b { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 18px; }
 .ov-b .btn { width: 100%; }
-.bubble { position: absolute; left: 50%; transform: translateX(-50%) translateY(6px); max-width: 86%; background: #fff; color: #222; font-weight: 600; font-size: 14px;
-  padding: 8px 12px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 35; text-align: center; }
+.bubble { position: absolute; left: 50%; transform: translateX(-50%) translateY(6px); max-width: 88%; background: #fff; color: #222; font-weight: 700; font-size: 13.5px;
+  padding: 8px 13px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .48); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 35;
+  text-align: center; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; max-height: 112px; overflow-y: hidden; }
 .bubble { unicode-bidi: plaintext; }   /* each line reads in its own direction (the board row is always left-to-right) */
 .bubble[data-pos="top"] { top: 8px; }
 .bubble[data-pos="bot"] { bottom: 8px; }
@@ -302,12 +303,15 @@ h2 { font-size: 17px; margin: 18px 0 10px; color: var(--text2); }
 .cb { position: relative; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; container-type: inline-size; }
 .cb > div, .cb > svg { position: absolute; inset: 0; }
 .cb-sq { background: repeating-conic-gradient(var(--dark) 0% 25%, var(--light) 0% 50%) 0 0 / 25% 25%; border-radius: 3px; }
-.cb-hl, .cb-co, .cb-de, .cb-svg, .cb-mk { pointer-events: none; }
+.cb-hl, .cb-hv, .cb-co, .cb-de, .cb-svg, .cb-mk, .cb-fx { pointer-events: none; }
+.cb-hl { z-index: 1; }
+.cb-hv { z-index: 2; }
 .cb-co { z-index: 2; }
 .cb-de { z-index: 3; }  /* move dots sit under the pieces, so a piece is never covered */
 .cb-pc { z-index: 4; }
 .cb-svg { z-index: 6; width: 100%; height: 100%; overflow: visible; }
 .cb-mk { z-index: 7; }
+.cb-fx { z-index: 16; overflow: visible; }
 .cb-promo { z-index: 20; display: none; }
 .cb-promo.on { display: block; }
 .hl, .dest, .mk { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
@@ -316,17 +320,17 @@ h2 { font-size: 17px; margin: 18px 0 10px; color: var(--text2); }
 .hl.check { background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%); }
 .hl.hint { box-shadow: inset 0 0 0 4px rgba(72, 193, 249, .95); animation: pulse 1.1s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: inset 0 0 0 7px rgba(72, 193, 249, .55); } }
-.hl.hover { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .7); }
+.hl.hover { box-shadow: inset 0 0 0 max(3.5px, .85cqw) rgba(255, 255, 255, .72); }
 .co { position: absolute; font-weight: 800; font-size: 11px; font-size: max(9px, 2.5cqw); line-height: 1; }
 .co.rk { left: .35%; padding-top: .4%; }
 .co.fl { bottom: .5%; width: 12.5%; text-align: right; padding-right: .6%; }
 .co.on-l { color: var(--dark); }
 .co.on-d { color: var(--light); }
-.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; background-repeat: no-repeat; will-change: transform; }
+.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; background-size: 100% 100%; background-repeat: no-repeat; will-change: transform; backface-visibility: hidden; }
 .cb-pc .pc { cursor: grab; }
-.pc.anim { transition: transform .19s cubic-bezier(.25, .8, .35, 1); z-index: 3; }
-.pc.dragging { z-index: 10; cursor: grabbing; transition: none; }
-.pc.gone { opacity: 0; transition: opacity .25s; }
+.pc.anim { transition: transform .135s cubic-bezier(.2, 0, .2, 1); z-index: 8; }
+.pc.dragging { z-index: 14; cursor: grabbing; transition: none !important; }
+.pc.gone { opacity: 0; transition: opacity .09s linear; pointer-events: none; }
 .dest::after { content: ""; position: absolute; left: 50%; top: 50%; width: 33%; height: 33%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(0, 0, 0, .14); }
 .dest.cap::after { width: 100%; height: 100%; background: transparent; border: 0; box-shadow: inset 0 0 0 5px rgba(0, 0, 0, .14); box-shadow: inset 0 0 0 1.05cqw rgba(0, 0, 0, .14); border-radius: 50%; }
 .dest.pre::after { background: rgba(244, 42, 50, .32); }

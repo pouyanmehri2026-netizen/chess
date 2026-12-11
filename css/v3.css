@@ -46,38 +46,35 @@ html[data-dots="classic"] .dest.cap:not(.pre)::after { background: transparent; 
 @keyframes boardglow { 0%, 100% { box-shadow: 0 0 0 4px var(--frame, #3b4a2c), 0 0 16px 3px var(--accent-b, #81b64c); }
   50% { box-shadow: 0 0 0 4px var(--frame, #3b4a2c), 0 0 34px 9px var(--accent-b, #81b64c); } }
 
-/* ───────── piece animations, like chess.com — Settings → Piece animation: natural (default) · arcade · fast · slow · none.
-   A board piece is positioned with `transform` (that's the glide), so its picture (::before) does the lifting/scaling.
+/* ───────── piece animations, identical to chess.com — Settings → Piece animation: natural (default) · arcade · fast · slow · none.
+   A board piece is positioned with `transform: translate3d(...)`, so its picture (::before) never balloons or warps during normal slides.
    --pcidle = the design's glow/colour animation (on the piece) · --pcmotion = its float/breathe (on the picture) ───────── */
 .cb .cb-pc .pc { background-size: 0 0; animation: var(--pcidle, pcnone 1s); }
 .cb .cb-pc .pc::before { content: ""; position: absolute; inset: 0; background-image: inherit; background-size: 100% 100%;
-  background-repeat: no-repeat; animation: var(--pcmotion, pcnone 1s); transition: scale .14s ease-out, filter .14s; }
-/* natural: a smooth glide — the piece lifts with a soft shadow while it travels and settles when it lands */
-.pc.anim { transition: transform .24s cubic-bezier(.22, .61, .36, 1); }
-.cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s), pcglide .24s ease-out; }
-.cb .cb-pc .pc.lift::before { scale: 1.08; filter: drop-shadow(0 .45cqw .4cqw rgba(0, 0, 0, .35)); }
-.cb .cb-pc .pc.lift { z-index: 2; }
-.cb .cb-pc .pc.dragging::before { scale: 1.2; filter: drop-shadow(0 1.1cqw .9cqw rgba(0, 0, 0, .42)); transition: none; }
-.cb .cb-pc .pc.pop::before { animation: var(--pcmotion, pcnone 1s), pcin .3s cubic-bezier(.2, .9, .3, 1.3); }
-.cb .cb-pc .pc.shake::before { animation: var(--pcmotion, pcnone 1s), pcshake .55s ease-in-out; }
-.cb .cb-pc .pc.gone { transition: opacity .2s; }
-.cb .cb-pc .pc.gone::before { animation: pcfade .2s ease-in forwards !important; }
-@keyframes pcglide { 0% { scale: 1; } 35% { scale: 1.13; filter: drop-shadow(0 1cqw .9cqw rgba(0, 0, 0, .35)); } 85% { scale: .98; } 100% { scale: 1; } }
-@keyframes pcfade { to { scale: .8; opacity: 0; } }
-/* arcade: the piece jumps along an arc and squashes as it lands; a taken piece is knocked flying */
-html[data-anim="arcade"] .pc.anim { transition: transform .36s cubic-bezier(.3, .7, .4, 1); }
-html[data-anim="arcade"] .cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s), pcarc .36s ease-out; }
+  background-repeat: no-repeat; animation: var(--pcmotion, pcnone 1s); transition: none; will-change: transform; }
+/* natural (Chess.com standard): crisp, flat, ultra-smooth 135ms GPU glide — zero rubbery scale bounce */
+.pc.anim { transition: transform .135s cubic-bezier(.2, 0, .2, 1); z-index: 8; }
+.cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s); }
+.cb .cb-pc .pc.dragging { z-index: 15; }
+.cb .cb-pc .pc.dragging::before { scale: 1.09; filter: drop-shadow(0 .75cqw .65cqw rgba(0, 0, 0, .38)); animation: none; }
+.cb .cb-pc .pc.pop::before { animation: var(--pcmotion, pcnone 1s), pcin .22s ease-out; }
+.cb .cb-pc .pc.shake::before { animation: var(--pcmotion, pcnone 1s), pcshake .48s ease-in-out; }
+.cb .cb-pc .pc.gone { opacity: 0; transition: opacity .09s linear; pointer-events: none; }
+/* arcade: optional fun jump arc and squash on landing; taken piece knocked flying */
+html[data-anim="arcade"] .pc.anim { transition: transform .32s cubic-bezier(.3, .7, .4, 1); }
+html[data-anim="arcade"] .cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s), pcarc .32s ease-out; }
 html[data-anim="arcade"] .cb .cb-pc .pc.lift::before { animation: var(--pcmotion, pcnone 1s), pclift .55s ease-in-out infinite alternate; }
-html[data-anim="arcade"] .cb .cb-pc .pc.gone::before { animation: pcgone .32s ease-in forwards !important; }
-@keyframes pcarc { 0% { translate: 0 0; scale: 1; } 45% { translate: 0 -45%; scale: 1.2; filter: drop-shadow(0 2cqw 1.2cqw rgba(0, 0, 0, .3)); }
-  78% { translate: 0 0; scale: 1.12 .86; } 90% { scale: .96 1.05; } 100% { translate: 0 0; scale: 1; } }
+html[data-anim="arcade"] .cb .cb-pc .pc.gone { opacity: 1; transition: none; }
+html[data-anim="arcade"] .cb .cb-pc .pc.gone::before { animation: pcgone .3s ease-in forwards !important; }
+@keyframes pcarc { 0% { translate: 0 0; scale: 1; } 45% { translate: 0 -42%; scale: 1.18; filter: drop-shadow(0 1.8cqw 1.1cqw rgba(0, 0, 0, .3)); }
+  78% { translate: 0 0; scale: 1.1 .88; } 90% { scale: .97 1.04; } 100% { translate: 0 0; scale: 1; } }
 /* fast · slow · none */
-html[data-anim="fast"] .pc.anim { transition: transform .12s ease-out; }
+html[data-anim="fast"] .pc.anim { transition: transform .08s cubic-bezier(.2, 0, .2, 1); }
 html[data-anim="fast"] .cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s); }
-html[data-anim="slow"] .pc.anim { transition: transform .45s cubic-bezier(.22, .61, .36, 1); }
-html[data-anim="slow"] .cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s), pcglide .45s ease-out; }
+html[data-anim="slow"] .pc.anim { transition: transform .26s cubic-bezier(.2, 0, .2, 1); }
+html[data-anim="slow"] .cb .cb-pc .pc.anim::before { animation: var(--pcmotion, pcnone 1s); }
 html[data-anim="none"] .pc.anim { transition: none; }
-html[data-anim="none"] .cb .cb-pc .pc.lift::before, html[data-anim="none"] .cb .cb-pc .pc.dragging::before { scale: 1; filter: none; }
+html[data-anim="none"] .cb .cb-pc .pc.dragging::before { scale: 1.05; filter: none; }
 @keyframes pclift { from { translate: 0 0; } to { translate: 0 -7%; } }
 @keyframes pcin { 0% { scale: .2; opacity: 0; } 70% { scale: 1.16; opacity: 1; } 100% { scale: 1; } }
 @keyframes pcshake { 0%, 100% { translate: 0 0; } 15% { translate: -9% 0; } 30% { translate: 9% 0; } 45% { translate: -6% 0; } 60% { translate: 6% 0; } 75% { translate: -3% 0; } }
@@ -337,3 +334,73 @@ body.fx-rainbow::after { background: linear-gradient(120deg, rgba(255, 0, 0, .12
 .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 @media (max-width: 640px) { .lines { grid-template-columns: 1fr; } }
 .adm-tabs { flex-wrap: wrap; }
+
+/* ───────── Gotham Chess: Cursed Avatar, 1–2500 Elo Chooser, Eye-Lightning & Laser Eyes ───────── */
+.av.has-img { position: relative; padding: 0; background: #0a0a0a; }
+.av.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; pointer-events: none; }
+.pbar .gotham-av { width: 46px; height: 46px; border-radius: 7px; box-shadow: 0 0 0 1.5px rgba(220, 38, 38, .65), 0 4px 12px rgba(0, 0, 0, .5);
+  transition: transform .18s cubic-bezier(.2, .9, .3, 1.25), box-shadow .18s; overflow: visible !important; z-index: 25; }
+.gotham-av .geye { position: absolute; width: 5px; height: 5px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .1s; }
+.gotham-av .geye.l { left: 38.47%; top: 31.48%; }
+.gotham-av .geye.r { left: 61.33%; top: 31.59%; }
+
+.gotham-av.eyes-lightning { transform: scale(1.52); z-index: 75; overflow: visible !important;
+  box-shadow: 0 0 0 2px #7df9ff, 0 0 22px rgba(0, 229, 255, .85), 0 8px 24px rgba(0, 0, 0, .7); }
+.gotham-av.eyes-lightning .geye { opacity: 1; background: #fff; box-shadow: 0 0 8px 3px #ffe659, 0 0 16px 6px #00e5ff; }
+.gotham-av .g-bolt-svg { position: absolute; inset: -38%; width: 176%; height: 176%; pointer-events: none; overflow: visible; z-index: 5;
+  filter: drop-shadow(0 0 4px #00e5ff); }
+
+.gotham-av.eyes-laser { transform: scale(1.68); z-index: 85; overflow: visible !important;
+  box-shadow: 0 0 0 2.5px #ff1e00, 0 0 32px 8px rgba(255, 20, 0, .95), 0 10px 30px rgba(0, 0, 0, .85); }
+.gotham-av.eyes-laser.mega { transform: scale(1.88); }
+.gotham-av.eyes-laser .geye { opacity: 1; width: 7px; height: 7px; background: #fff;
+  box-shadow: 0 0 10px 4px #ff3b00, 0 0 22px 9px #ff0022; }
+
+.gotham-laser-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; overflow: visible;
+  filter: drop-shadow(0 0 10px rgba(255, 30, 0, .85)); }
+
+.board-wrap.laser-shake { animation: lasershake .09s linear infinite; }
+@keyframes lasershake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, 3px, 0); }
+  50% { transform: translate3d(4px, -3px, 0); }
+  75% { transform: translate3d(-3px, -2px, 0); }
+}
+
+.laser-crater { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.laser-crater .lc-ring { position: absolute; inset: -25%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(255, 160, 20, .85) 28%, rgba(255, 20, 0, .55) 55%, transparent 74%);
+  animation: lcblast .55s ease-out forwards; }
+.laser-crater .lc-core { width: 58%; height: 58%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 5, 0, .85) 0%, rgba(70, 15, 0, .55) 55%, transparent 78%);
+  box-shadow: 0 0 10px rgba(255, 60, 0, .55); animation: lcfade 1.65s ease-out forwards; }
+@keyframes lcblast { 0% { transform: scale(.25); opacity: 1; } 45% { transform: scale(1.25); opacity: .95; } 100% { transform: scale(1.65); opacity: 0; } }
+@keyframes lcfade { 0%, 40% { opacity: .95; } 100% { opacity: 0; } }
+
+.cb .cb-pc .pc.pc-vaporize::before {
+  animation: pcvapor .36s ease-out forwards !important;
+}
+@keyframes pcvapor {
+  0% { filter: brightness(3.5) saturate(2) drop-shadow(0 0 12px #ff2200); scale: 1.12; opacity: 1; }
+  45% { filter: brightness(5) sepia(1) hue-rotate(-35deg) saturate(6) drop-shadow(0 0 18px #ff5500); scale: 1.24; opacity: .92; }
+  100% { filter: brightness(.2) blur(4px); scale: .35; translate: 0 -22%; opacity: 0; }
+}
+
+.creator-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.bot-card.gotham-card { background: linear-gradient(155deg, #3a0b0b, #231919 68%);
+  box-shadow: inset 0 0 0 1.5px rgba(235, 55, 55, .55), 0 6px 18px rgba(140, 0, 0, .28); padding: 16px 12px 14px; }
+.bot-card.gotham-card:hover { background: linear-gradient(155deg, #4b1010, #2a1e1e 68%); }
+.bot-card.gotham-card.sel { box-shadow: inset 0 0 0 2.5px #ff3b30, 0 0 18px rgba(255, 59, 48, .4); }
+.bs-card.gotham-setup { border: 1px solid rgba(235, 55, 55, .45); background: linear-gradient(170deg, #2d1414, var(--panel) 46%); }
+.gotham-elo-box { background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 80, 70, .28); border-radius: 9px; padding: 10px 12px; margin: 10px 0 14px; }
+.gotham-elo-box .bs-label { margin: 0 0 8px; color: #ff9d94; }
+.g-elo-row { display: flex; align-items: center; gap: 10px; }
+.g-elo-range { flex: 1; accent-color: #ff3b30; height: 6px; cursor: pointer; }
+.g-elo-num { width: 76px; background: #181615; border: 1px solid #4a3533; color: #fff; font: 800 15px var(--mono);
+  border-radius: 6px; padding: 6px 8px; text-align: center; }
+.g-elo-num:focus { outline: none; border-color: #ff3b30; }
+.g-elo-presets { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.g-elo-presets button { flex: 1; background: #332928; color: #ddd; border-radius: 5px; padding: 4px 6px; font: 700 12px var(--mono); }
+.g-elo-presets button:hover { background: #473635; color: #fff; }
+.g-elo-presets button.on { background: #c92a2a; color: #fff; }
+.g-elo-tier { margin-top: 7px; font-size: 12.5px; font-weight: 700; color: #ffb8b0; text-align: center; }

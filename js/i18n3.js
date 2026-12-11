@@ -1,6 +1,6 @@
 // Chess v2.2 texts (English / فارسی): game modes, Mode Creator, Position Editor, lobby, custom & AI bots,
 // exotic badges, board designer, admin events. Pages add their own with extend() too.
-import { extend } from "./i18n.js?v=fd61796546";
+import { extend } from "./i18n.js?v=880d05e274";
 
 extend({
   // navigation
@@ -53,6 +53,13 @@ extend({
   ev_x2: ["×{n} rating gains", "امتیاز ×{n}"], ev_noloss: ["No rating loss", "بدون کم شدن امتیاز"],
   ev_free: ["All boards free", "همه صفحه‌ها رایگان"], ev_puzzle: ["Puzzle rating ×{n}", "امتیاز معما ×{n}"],
   ev_badge: ["Badge for showing up", "نشان برای حضور"], ev_mode: ["Featured mode", "حالت ویژه"],
+  // Gotham Chess
+  featured_bots: ["Featured Creator", "ستاره ویژه"],
+  choose_elo: ["Choose Elo (1 – 2500)", "انتخاب ریتینگ (۱ تا ۲۵۰۰)"],
+  gotham_won: ["Gotham Chess Won!", "گاتهام چس برد!"],
+  r_gotham_laser: ["Laser Eyes Punishment", "مجازات چشمان لیزری"],
+  gotham_stale_sub: ["You stalemated a guaranteed win — Gotham vaporized your pieces!", "در پوزیسیون کاملاً برنده پات کردی — گاتهام همه مهره‌هایت را لیزر زد!"],
+  gotham_king_sub: ["Repeated a fatal blunder — vaporized by Gotham's laser eyes!", "سوتی مرگبار را تکرار کردی — با چشمان لیزری گاتهام پودر شدی!"],
 });
 
-export const V = "fd61796546";
+export const V = "880d05e274";

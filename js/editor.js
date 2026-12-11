@@ -1,11 +1,11 @@
 // #/editor — the Position Editor: set up any position, check it, then play it against any bot (the website's
 // own bots, the Bot Creator's, AI models), online, or with a friend — or use it in the Mode Creator.
-import * as api from "./api.js?v=fd61796546";
-import { t, fa, extend } from "./i18n.js?v=fd61796546";
-import "./i18n3.js?v=fd61796546";
-import { esc, toast, store } from "./util.js?v=fd61796546";
-import { Board, parseFen } from "./board.js?v=fd61796546";
-import { Chess } from "./vendor/chess.js?v=fd61796546";
+import * as api from "./api.js?v=880d05e274";
+import { t, fa, extend } from "./i18n.js?v=880d05e274";
+import "./i18n3.js?v=880d05e274";
+import { esc, toast, store } from "./util.js?v=880d05e274";
+import { Board, parseFen } from "./board.js?v=880d05e274";
+import { Chess } from "./vendor/chess.js?v=880d05e274";
 
 extend({
   ed_title: ["Position Editor", "ویرایشگر وضعیت"],
@@ -147,7 +147,7 @@ export async function renderEditor(view, nav, params = {}) {
     } else if (k === "play") {
       const r = await check();
       if (!r) return;
-      const { playDialog } = await import("./modes.js?v=fd61796546");
+      const { playDialog } = await import("./modes.js?v=880d05e274");
       const spec = { core: "classic", start: "fen", fen: r.fen || fen() };
       playDialog(nav, { spec, name: t("ed_custom"), emoji: "🧩" }, { name: t("ed_custom"), emoji: "🧩", rules: [], spec }, { fen: r.fen || fen() });
     } else if (k === "local") {
@@ -155,12 +155,13 @@ export async function renderEditor(view, nav, params = {}) {
       if (!r) return;
       if (r.sf === false) { toast(t("ed_nosf")); return; }
       try { new Chess(r.fen || fen()); } catch { toast(t("ed_nosf")); return; }
-      const pick = store.get("botPick", { level: 3, color: "w", tc: "none" });
+      const pick = store.get("botPick", { level: 30, color: "w", tc: "none" });
       // the Bot Creator's bots (level 1000+) play on the server — the instant website game uses a built-in bot
-      const level = +pick.level >= 1000 ? 3 : (pick.level || 3);
+      const level = +pick.level >= 1000 ? 30 : (pick.level || 30);
+      const eloParam = level === 30 ? `&elo=${store.get("gothamElo", 1660)}` : "";
       store.del("botgame");
       const color = (r.fen || fen()).split(" ")[1] === "b" ? "b" : "w";
-      nav(`#/bot?level=${level}&color=${color}&tc=none&new=${Date.now()}&fen=${encodeURIComponent(r.fen || fen())}`);
+      nav(`#/bot?level=${level}&color=${color}&tc=none${eloParam}&new=${Date.now()}&fen=${encodeURIComponent(r.fen || fen())}`);
     }
   });
   async function evaluate() {
@@ -169,7 +170,7 @@ export async function renderEditor(view, nav, params = {}) {
     if (c.isGameOver()) { msg(c.isCheckmate() ? "# " + (c.turn() === "w" ? "0-1" : "1-0") : "½-½"); return; }
     msg(`<span class="dots">📊</span>`);
     try {
-      const { getEngine } = await import("./engine.js?v=fd61796546");
+      const { getEngine } = await import("./engine.js?v=880d05e274");
       const res = await getEngine("analysis").search({ fen: fen(), depth: 16, movetime: 1500, skill: 20 });
       const line = res.lines && res.lines[0];
       if (!line) { msg("—"); return; }
@@ -186,4 +187,4 @@ export async function renderEditor(view, nav, params = {}) {
   return { destroy() { board.destroy(); } };
 }
 
-export const V = "fd61796546";
+export const V = "880d05e274";

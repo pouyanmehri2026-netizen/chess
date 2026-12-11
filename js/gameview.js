@@ -1,11 +1,11 @@
 // The game screen shared by online games, bot games, spectating and Game Review:
 // player bars + clocks, the locked board, move list / history browsing, review panel, end-of-game card.
-import { Board, sqXY } from "./board.js?v=fd61796546";
-import { Chess } from "./vendor/chess.js?v=fd61796546";
-import { t, fa } from "./i18n.js?v=fd61796546";
-import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=fd61796546";
-import "./i18n3.js?v=fd61796546";
-import { play, playMove, soundOn, setSound } from "./sound.js?v=fd61796546";
+import { Board, sqXY } from "./board.js?v=880d05e274";
+import { Chess } from "./vendor/chess.js?v=880d05e274";
+import { t, fa } from "./i18n.js?v=880d05e274";
+import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=880d05e274";
+import "./i18n3.js?v=880d05e274";
+import { play, playMove, soundOn, setSound } from "./sound.js?v=880d05e274";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -90,7 +90,7 @@ export class GameView {
     this.board = new Board(this.$(".board"), {
       orient: opts.orient || "w",
       onMove: (f, to, p, meta) => this.opts.onMove && this.opts.onMove(f, to, p, meta),
-      onPremove: (pre) => this.opts.onPremove && this.opts.onPremove(pre),
+      onPremove: (pre) => { if (pre) play("premove"); if (this.opts.onPremove) this.opts.onPremove(pre); },
     });
     this.board.set({ fen: this.hist.fens[0], animate: false });
     this.fit = this.fit.bind(this);
@@ -164,6 +164,7 @@ export class GameView {
     window.removeEventListener("resize", this.fit);
     window.removeEventListener("keydown", this.keys);
     document.querySelector(".pcard")?.remove();
+    document.querySelectorAll(".gotham-laser-layer").forEach((n) => n.remove());
     this.board.destroy();
     this.root.innerHTML = "";
   }
@@ -275,9 +276,11 @@ export class GameView {
       const p = this.players[color] || {};
       const el = this.$(`.pbar[data-pos="${pos}"]`);
       el.dataset.color = color;
-      const av = p.bot
-        ? `<div class="av bot${p.emoji ? " emo" : ""}${p.ai ? " ai" : ""}" style="background:${esc(p.color || "#4a4846")}">${esc(p.emoji || p.initials || initials(p.name))}</div>`
-        : `<div class="av ${color}"><span class="pc" data-c="${color}K"></span></div>`;
+      const av = p.avatar
+        ? `<div class="av bot has-img${p.gotham ? " gotham-av" : ""}" style="background:${esc(p.color || "#111")}"><img src="${esc(p.avatar)}" alt="${esc(p.name || "")}">${p.gotham ? '<i class="geye l"></i><i class="geye r"></i>' : ""}</div>`
+        : p.bot
+          ? `<div class="av bot${p.emoji ? " emo" : ""}${p.ai ? " ai" : ""}" style="background:${esc(p.color || "#4a4846")}">${esc(p.emoji || p.initials || initials(p.name))}</div>`
+          : `<div class="av ${color}"><span class="pc" data-c="${color}K"></span></div>`;
       const tc = p.title_color || (p.bot ? "#7c2929" : null);
       const elo = p.inf ? "∞" : p.elo;
       el.innerHTML = `${av}<div class="pinfo"><div class="pn${p.pid ? " link" : ""}">${titleHtml(p.title, tc)}` +
@@ -356,7 +359,11 @@ export class GameView {
       const one = last === this.ply + 1;
       this.ply = last;
       this.show(animate && one);
-      if (sound && last > oldLen - 1 && last > 0) playMove(sans[last - 1]);
+      if (sound && last > oldLen - 1 && last > 0) {
+        const moverColor = ((last - 1) + ((fens[0] || "").split(" ")[1] === "b" ? 1 : 0)) % 2 === 0 ? "w" : "b";
+        const opp = this.opts.me ? moverColor !== this.opts.me : false;
+        playMove(sans[last - 1], opp);
+      }
     } else {
       this.renderMoves();
       this.$(".gs-nav").classList.toggle("behind", this.ply < last);
@@ -379,7 +386,11 @@ export class GameView {
       this.ply = i;
       this.follow = i === last;
       this.show(fwd);
-      if (fwd && i > 0) playMove(this.hist.sans[i - 1]);
+      if (fwd && i > 0) {
+        const moverColor = ((i - 1) + ((this.hist.fens[0] || "").split(" ")[1] === "b" ? 1 : 0)) % 2 === 0 ? "w" : "b";
+        const opp = this.opts.me ? moverColor !== this.opts.me : false;
+        playMove(this.hist.sans[i - 1], opp);
+      }
     } else {
       this.ply = i;
       this.follow = i === last;
@@ -516,6 +527,176 @@ export class GameView {
   }
 
   hideOver() { this.$(".gv-over").classList.remove("on"); }
+
+  // ───────── Gotham Chess Eye-Lightning & Laser-Eyes FX ─────────
+  gothamAvatar() {
+    return this.$(".pbar .gotham-av");
+  }
+
+  // Toggle small crackling electric lightning bolts directly on Gotham's two cursed pupils
+  setGothamLightning(on) {
+    const av = this.gothamAvatar();
+    if (!av) return;
+    av.classList.toggle("eyes-lightning", !!on);
+    av.querySelector(".g-bolt-svg")?.remove();
+    clearInterval(av._boltTimer);
+    if (!on) return;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("class", "g-bolt-svg");
+    const drawBolts = () => {
+      // Exact pupil centers in 100x100 space: L(38.5, 31.5), R(61.3, 31.6)
+      const eyes = [[38.5, 31.5], [61.3, 31.6]];
+      let paths = "";
+      for (const [ex, ey] of eyes) {
+        paths += `<circle cx="${ex}" cy="${ey}" r="6.5" fill="rgba(255,230,90,.85)" filter="drop-shadow(0 0 4px #00e5ff)"/>`;
+        for (let b = 0; b < 4; b++) {
+          const ang = (Math.PI * 2 * b) / 4 + (Math.random() - 0.5) * 1.1;
+          let x = ex, y = ey, d = `M${x.toFixed(1)},${y.toFixed(1)}`;
+          for (let s = 1; s <= 3; s++) {
+            const r = s * (6 + Math.random() * 5.5);
+            const jitter = (Math.random() - 0.5) * 9;
+            x = ex + Math.cos(ang) * r - Math.sin(ang) * jitter;
+            y = ey + Math.sin(ang) * r + Math.cos(ang) * jitter;
+            d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
+          }
+          const col = b % 2 === 0 ? "#7df9ff" : "#ffe659";
+          paths += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+          paths += `<path d="${d}" fill="none" stroke="#fff" stroke-width="0.9" stroke-linecap="round"/>`;
+        }
+      }
+      svg.innerHTML = paths;
+    };
+    drawBolts();
+    av.appendChild(svg);
+    av._boltTimer = setInterval(() => {
+      if (!av.isConnected || !av.classList.contains("eyes-lightning")) { clearInterval(av._boltTimer); return; }
+      drawBolts();
+    }, 55);
+  }
+
+  // Shoot twin iconic crimson-plasma laser beams from Gotham's two eyeballs straight onto target square(s)!
+  async fireGothamLaser(squares, { onHit = null, perSquareMs = 150, holdMs = 340 } = {}) {
+    const targets = (squares || []).filter(Boolean);
+    if (!targets.length) return;
+    const av = this.gothamAvatar();
+    const boardEl = this.$(".board");
+    const wrapEl = this.$(".board-wrap");
+    if (!boardEl) return;
+
+    if (av) {
+      this.setGothamLightning(false);
+      av.classList.add("eyes-laser");
+      if (targets.length > 1) av.classList.add("mega");
+    }
+    if (wrapEl) wrapEl.classList.add("laser-shake");
+
+    const layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    layer.setAttribute("class", "gotham-laser-layer");
+    layer.setAttribute("width", "100%");
+    layer.setAttribute("height", "100%");
+    document.body.appendChild(layer);
+
+    const eyeCoords = () => {
+      const lEl = av?.querySelector(".geye.l"), rEl = av?.querySelector(".geye.r");
+      if (lEl && rEl) {
+        const lr = lEl.getBoundingClientRect(), rr = rEl.getBoundingClientRect();
+        return [
+          [lr.left + lr.width / 2, lr.top + lr.height / 2],
+          [rr.left + rr.width / 2, rr.top + rr.height / 2],
+        ];
+      }
+      const br = boardEl.getBoundingClientRect();
+      return [[br.left + br.width * 0.44, Math.max(24, br.top - 26)], [br.left + br.width * 0.56, Math.max(24, br.top - 26)]];
+    };
+
+    const sqCenter = (sq) => {
+      const br = boardEl.getBoundingClientRect();
+      const [gx, gy] = sqXY(sq, this.board.orient);
+      return [br.left + ((gx + 0.5) / 8) * br.width, br.top + ((gy + 0.5) / 8) * br.height, br.width / 8];
+    };
+
+    const spawnScorch = (sq) => {
+      const fxLayer = this.board.lFx || this.board.lMk;
+      if (!fxLayer) return;
+      const [gx, gy] = sqXY(sq, this.board.orient);
+      const crater = document.createElement("div");
+      crater.className = "laser-crater";
+      crater.style.transform = `translate3d(${gx * 100}%,${gy * 100}%,0)`;
+      crater.innerHTML = `<span class="lc-ring"></span><span class="lc-core"></span>`;
+      fxLayer.appendChild(crater);
+      setTimeout(() => crater.remove(), 1700);
+
+      // Vaporize the piece visual element immediately with fiery flash
+      const pcEl = this.board.els.get(sq);
+      if (pcEl) pcEl.classList.add("pc-vaporize");
+    };
+
+    const drawBeamTo = (tx, ty, cellW, jitter = 1) => {
+      const [[lx, ly], [rx, ry]] = eyeCoords();
+      const jx = (Math.random() - 0.5) * 3.5 * jitter;
+      const jy = (Math.random() - 0.5) * 3.5 * jitter;
+      const X = tx + jx, Y = ty + jy;
+      const rBlast = Math.max(18, cellW * 0.48);
+      let sparks = "";
+      for (let i = 0; i < 7; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const d1 = rBlast * (0.3 + Math.random() * 0.9);
+        const d2 = d1 + 10 + Math.random() * 18;
+        sparks += `<line x1="${(X + Math.cos(a) * d1).toFixed(1)}" y1="${(Y + Math.sin(a) * d1).toFixed(1)}" x2="${(X + Math.cos(a) * d2).toFixed(1)}" y2="${(Y + Math.sin(a) * d2).toFixed(1)}" stroke="${i % 2 ? "#fff275" : "#ff2a2a"}" stroke-width="2.4" stroke-linecap="round"/>`;
+      }
+      const beam = (ex, ey) => `
+        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="12" fill="rgba(255,20,20,.55)"/>
+        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="6" fill="#fff"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="rgba(255,0,34,.42)" stroke-width="18" stroke-linecap="round"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ff2200" stroke-width="8.5" stroke-linecap="round"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ffaa33" stroke-width="4.2" stroke-linecap="round"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>`;
+      layer.innerHTML = `${beam(lx, ly)}${beam(rx, ry)}
+        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rBlast * 1.15).toFixed(1)}" fill="rgba(255,30,0,.34)"/>
+        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rBlast * 0.62).toFixed(1)}" fill="rgba(255,180,40,.78)"/>
+        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rBlast * 0.28).toFixed(1)}" fill="#ffffff"/>
+        ${sparks}`;
+    };
+
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    play("laser");
+    let prevPt = null;
+    for (let idx = 0; idx < targets.length; idx++) {
+      const sq = targets[idx];
+      if (idx > 0) {
+        play("laser_hit", { rate: 0.94 + Math.min(0.32, idx * 0.03) });
+        if (idx % 5 === 0) play("laser", { volume: 0.75 });
+      }
+      const [tx, ty, cellW] = sqCenter(sq);
+      // Smooth rapid sweep from previous square to next square
+      if (prevPt) {
+        const steps = 3;
+        for (let s = 1; s <= steps; s++) {
+          const k = s / steps;
+          drawBeamTo(prevPt[0] + (tx - prevPt[0]) * k, prevPt[1] + (ty - prevPt[1]) * k, cellW, 0.8);
+          await wait(Math.round(perSquareMs * 0.35 / steps));
+        }
+      }
+      spawnScorch(sq);
+      if (onHit) onHit(sq, idx);
+      const dwell = targets.length === 1 ? holdMs : Math.round(perSquareMs * 0.65);
+      const tEnd = performance.now() + dwell;
+      while (performance.now() < tEnd) {
+        const [cx, cy, cw] = sqCenter(sq);
+        drawBeamTo(cx, cy, cw, 1.2);
+        await wait(28);
+      }
+      prevPt = [tx, ty];
+    }
+
+    layer.style.transition = "opacity .16s ease-out";
+    layer.style.opacity = "0";
+    await wait(165);
+    layer.remove();
+    if (wrapEl) wrapEl.classList.remove("laser-shake");
+    if (av) av.classList.remove("eyes-laser", "mega");
+  }
 
   // ───────── game modes ─────────
   // mode: what the server says about the game's rules (modes.public) — a chip with the rules, zones on the board

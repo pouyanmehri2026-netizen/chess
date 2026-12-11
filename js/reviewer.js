@@ -1,9 +1,9 @@
 // Game Review computed in the browser (same rules as the bot's server-side review):
 // Book, Best, Brilliant (sound sacrifice), Great (only good move), Excellent, Good,
 // Inaccuracy, Mistake, Miss, Blunder — with accuracy and a "played like" rating.
-import { Chess } from "./vendor/chess.js?v=fd61796546";
-import { getEngine, MATE } from "./engine.js?v=fd61796546";
-import { winPct } from "./util.js?v=fd61796546";
+import { Chess } from "./vendor/chess.js?v=880d05e274";
+import { getEngine, MATE } from "./engine.js?v=880d05e274";
+import { winPct } from "./util.js?v=880d05e274";
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const CLASSES = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
@@ -13,7 +13,7 @@ async function loadBook() {
   if (BOOK) return BOOK;
   BOOK = new Set();
   try {
-    const list = await (await fetch("data/openings.json?v=fd61796546")).json();
+    const list = await (await fetch("data/openings.json?v=880d05e274")).json();
     for (const [moves] of list) {
       if (moves.includes("#")) continue;
       const seq = moves.split(" ");
@@ -25,7 +25,7 @@ async function loadBook() {
 
 let OPENINGS = null;
 export async function openingName(sans, fa) {
-  if (!OPENINGS) { try { OPENINGS = await (await fetch("data/openings.json?v=fd61796546")).json(); } catch { OPENINGS = []; } }
+  if (!OPENINGS) { try { OPENINGS = await (await fetch("data/openings.json?v=880d05e274")).json(); } catch { OPENINGS = []; } }
   const seq = sans.join(" ");
   let best = null;
   for (const [moves, en, f] of OPENINGS) {
@@ -62,14 +62,15 @@ export function perfRating(acc) {
   return 2400;
 }
 
-export async function reviewGame(startFen, ucis, onProgress) {
+export async function reviewGame(startFen, ucis, onProgress, fensOverride = null, sansOverride = null) {
   const book = await loadBook();
   const eng = getEngine("analysis");
-  const c = new Chess(startFen);
+  let c = new Chess(startFen);
   const pos = [];
   const mates = [];
   const fast = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 110 : 150;
   for (let i = 0; i <= ucis.length; i++) {
+    if (fensOverride && fensOverride[i]) c = new Chess(fensOverride[i]);
     const fen = c.fen();
     let score = 0, best = null, roots = [], mate = null;
     if (c.isGameOver()) {
@@ -87,16 +88,17 @@ export async function reviewGame(startFen, ucis, onProgress) {
     pos.push({ score, best, roots, fen });
     mates.push(mate);
     if (onProgress) onProgress((i + 1) / (ucis.length + 1));
-    if (i < ucis.length) c.move(toObj(ucis[i]));
+    if (!fensOverride && i < ucis.length) c.move(toObj(ucis[i]));
   }
-  const b = new Chess(startFen);
+  let b = new Chess(startFen);
   const moves = [];
   const stats = { w: { acc: [], counts: Object.fromEntries(CLASSES.map((k) => [k, 0])) },
     b: { acc: [], counts: Object.fromEntries(CLASSES.map((k) => [k, 0])) } };
   const sans = [];
-  let prev = null, inBook = startFen.split(" ")[0] === "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+  let prev = null, inBook = !fensOverride && startFen.split(" ")[0] === "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
   const matedSoon = MATE - 1000;
   ucis.forEach((uci, i) => {
+    if (fensOverride && fensOverride[i]) b = new Chess(fensOverride[i]);
     const color = b.turn(), sign = color === "w" ? 1 : -1;
     const p = pos[i], n = pos[i + 1];
     const before = winPct(sign * p.score), after = winPct(sign * n.score);
@@ -105,6 +107,7 @@ export async function reviewGame(startFen, ucis, onProgress) {
     if (p.best) { try { const t = new Chess(p.fen); bestSan = t.move(toObj(p.best)).san; } catch { /* ignore */ } }
     const sac = p.best === uci ? isSacrifice(b, uci) : false;
     const m = b.move(toObj(uci));
+    const displaySan = (sansOverride && sansOverride[i]) || m.san;
     sans.push(m.san);
     inBook = inBook && book.has(sans.join(" "));
     const r = p.roots;
@@ -129,7 +132,7 @@ export async function reviewGame(startFen, ucis, onProgress) {
       : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
     stats[color].acc.push(acc);
     stats[color].counts[cls]++;
-    moves.push({ san: m.san, uci, cls, color, best: bestSan, best_uci: p.best, loss: Math.round(loss * 10) / 10 });
+    moves.push({ san: displaySan, uci, cls, color, best: bestSan, best_uci: p.best, loss: Math.round(loss * 10) / 10 });
   });
   const evals = pos.map((p) => (Math.abs(p.score) < MATE - 1000 ? Math.max(-1500, Math.min(1500, p.score)) : p.score > 0 ? 1500 : -1500));
   const accuracy = {}, rating = {};
