@@ -344,46 +344,41 @@ body.fx-rainbow::after { background: linear-gradient(120deg, rgba(255, 0, 0, .12
 .gotham-av .geye.l { left: 38.47%; top: 31.48%; }
 .gotham-av .geye.r { left: 61.33%; top: 31.59%; }
 
-.gotham-av.eyes-lightning { transform: scale(1.52); z-index: 75; overflow: visible !important;
-  box-shadow: 0 0 0 2px #7df9ff, 0 0 22px rgba(0, 229, 255, .85), 0 8px 24px rgba(0, 0, 0, .7); }
-.gotham-av.eyes-lightning .geye { opacity: 1; background: #fff; box-shadow: 0 0 8px 3px #ffe659, 0 0 16px 6px #00e5ff; }
+.gotham-av.eyes-lightning { transform: scale(1.45); z-index: 75; overflow: visible !important;
+  box-shadow: 0 0 0 2px #ff0000, 0 0 20px rgba(255, 0, 0, .85), 0 8px 24px rgba(0, 0, 0, .7); }
+.gotham-av.eyes-lightning .geye { opacity: 1; background: #ff0000; box-shadow: 0 0 8px 3px #ff0000, 0 0 16px 6px #ff0000; }
 .gotham-av .g-bolt-svg { position: absolute; inset: -38%; width: 176%; height: 176%; pointer-events: none; overflow: visible; z-index: 5;
-  filter: drop-shadow(0 0 4px #00e5ff); }
+  filter: drop-shadow(0 0 4px #ff0000); }
 
-.gotham-av.eyes-laser { transform: scale(1.68); z-index: 85; overflow: visible !important;
-  box-shadow: 0 0 0 2.5px #ff1e00, 0 0 32px 8px rgba(255, 20, 0, .95), 0 10px 30px rgba(0, 0, 0, .85); }
-.gotham-av.eyes-laser.mega { transform: scale(1.88); }
-.gotham-av.eyes-laser .geye { opacity: 1; width: 7px; height: 7px; background: #fff;
-  box-shadow: 0 0 10px 4px #ff3b00, 0 0 22px 9px #ff0022; }
+.gotham-av.eyes-laser { transform: scale(1.58); z-index: 85; overflow: visible !important;
+  box-shadow: 0 0 0 2.5px #ff0000, 0 0 36px 10px #ff0000, 0 10px 30px rgba(0, 0, 0, .85); }
+.gotham-av.eyes-laser.mega { transform: scale(1.75); }
+.gotham-av.eyes-laser .geye { opacity: 1; width: 8px; height: 8px; background: #ff0000;
+  box-shadow: 0 0 12px 5px #ff0000, 0 0 26px 11px #ff0000; }
 
 .gotham-laser-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; overflow: visible;
-  filter: drop-shadow(0 0 10px rgba(255, 30, 0, .85)); }
+  filter: drop-shadow(0 0 14px #ff0000); }
 
-.board-wrap.laser-shake { animation: lasershake .09s linear infinite; }
+.board-wrap.laser-shake { animation: lasershake .055s linear infinite; }
 @keyframes lasershake {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-4px, 3px, 0); }
-  50% { transform: translate3d(4px, -3px, 0); }
-  75% { transform: translate3d(-3px, -2px, 0); }
+  25% { transform: translate3d(-6px, 4px, 0); }
+  50% { transform: translate3d(6px, -4px, 0); }
+  75% { transform: translate3d(-4px, -3px, 0); }
 }
 
 .laser-crater { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; pointer-events: none; display: flex; align-items: center; justify-content: center; }
-.laser-crater .lc-ring { position: absolute; inset: -25%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(255, 160, 20, .85) 28%, rgba(255, 20, 0, .55) 55%, transparent 74%);
-  animation: lcblast .55s ease-out forwards; }
-.laser-crater .lc-core { width: 58%; height: 58%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(20, 5, 0, .85) 0%, rgba(70, 15, 0, .55) 55%, transparent 78%);
-  box-shadow: 0 0 10px rgba(255, 60, 0, .55); animation: lcfade 1.65s ease-out forwards; }
-@keyframes lcblast { 0% { transform: scale(.25); opacity: 1; } 45% { transform: scale(1.25); opacity: .95; } 100% { transform: scale(1.65); opacity: 0; } }
-@keyframes lcfade { 0%, 40% { opacity: .95; } 100% { opacity: 0; } }
+.laser-crater .lc-ring { position: absolute; inset: -30%; border-radius: 50%;
+  background: radial-gradient(circle, #ff0000 0%, rgba(255, 0, 0, .85) 38%, rgba(200, 0, 0, .35) 62%, transparent 76%);
+  animation: lcblast .24s ease-out forwards; }
+@keyframes lcblast { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(1.55); opacity: 0; } }
 
 .cb .cb-pc .pc.pc-vaporize::before {
-  animation: pcvapor .36s ease-out forwards !important;
+  animation: pcvapor .15s ease-out forwards !important;
 }
 @keyframes pcvapor {
-  0% { filter: brightness(3.5) saturate(2) drop-shadow(0 0 12px #ff2200); scale: 1.12; opacity: 1; }
-  45% { filter: brightness(5) sepia(1) hue-rotate(-35deg) saturate(6) drop-shadow(0 0 18px #ff5500); scale: 1.24; opacity: .92; }
-  100% { filter: brightness(.2) blur(4px); scale: .35; translate: 0 -22%; opacity: 0; }
+  0% { filter: sepia(1) saturate(40) hue-rotate(-50deg) brightness(1.4) drop-shadow(0 0 16px #ff0000); scale: 1.14; opacity: 1; }
+  100% { filter: sepia(1) saturate(40) hue-rotate(-50deg) brightness(.6); scale: .2; opacity: 0; }
 }
 
 .creator-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }

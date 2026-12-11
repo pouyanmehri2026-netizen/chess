@@ -1,9 +1,9 @@
 // Log in / sign up (e-mail code, password, "log in with Bale", forgot password) and the Settings page
 // (board design, title & tag, showcase, bio, flag, account security, linking Bale).
-import * as api from "./api.js?v=880d05e274";
-import { t, fa } from "./i18n.js?v=880d05e274";
-import { store, esc, toast, sleep, titleHtml, tagHtml, nameHtml, confirmBox } from "./util.js?v=880d05e274";
-import { loadMe, setSession, logout, applyTheme, current } from "./session.js?v=880d05e274";
+import * as api from "./api.js?v=0d8eceb1cc";
+import { t, fa } from "./i18n.js?v=0d8eceb1cc";
+import { store, esc, toast, sleep, titleHtml, tagHtml, nameHtml, confirmBox } from "./util.js?v=0d8eceb1cc";
+import { loadMe, setSession, logout, applyTheme, current } from "./session.js?v=0d8eceb1cc";
 
 const L = () => (fa() ? "fa" : "en");
 const FLAGS = ["", "🇮🇷", "🇦🇫", "🇹🇯", "🇹🇷", "🇮🇶", "🇦🇪", "🇸🇦", "🇦🇿", "🇦🇲", "🇬🇪", "🇷🇺", "🇩🇪", "🇬🇧", "🇫🇷", "🇮🇹",
@@ -13,11 +13,11 @@ let themesCache = null;
 export async function loadThemes(force = false) {
   if (themesCache && !force) return themesCache;
   try {  // live from the server: includes the Board Designer's newest boards
-    const { loadLiveThemes } = await import("./live.js?v=880d05e274");
+    const { loadLiveThemes } = await import("./live.js?v=0d8eceb1cc");
     const live = await loadLiveThemes(force);
     if (live && live.length) { themesCache = live; return themesCache; }
   } catch { /* offline */ }
-  try { themesCache = await (await fetch(`data/themes.json?v=880d05e274`)).json(); } catch { themesCache = []; }
+  try { themesCache = await (await fetch(`data/themes.json?v=0d8eceb1cc`)).json(); } catch { themesCache = []; }
   return themesCache;
 }
 
@@ -288,16 +288,16 @@ export async function renderSettings(view, nav, params) {
         <div class="seg wrap anim-pick">${["natural", "arcade", "fast", "slow", "none"].map((k) => `<button data-a="${k}" class="${(store.get("anim") || "natural") === k ? "on" : ""}">${t("anim_" + k)}</button>`).join("")}</div></div>`;
     demoAnim(body.querySelector(".anim-demo"));
     body.querySelectorAll("[data-a]").forEach((b) => b.onclick = async () => {
-      const { setAnim } = await import("./live.js?v=880d05e274");
+      const { setAnim } = await import("./live.js?v=0d8eceb1cc");
       setAnim(b.dataset.a);
       body.querySelectorAll("[data-a]").forEach((x) => x.classList.toggle("on", x === b));
     });
     body.querySelectorAll("[data-dots]").forEach((b) => b.onclick = async () => {
-      const { setDots } = await import("./live.js?v=880d05e274");
+      const { setDots } = await import("./live.js?v=0d8eceb1cc");
       setDots(b.dataset.dots);
       body.querySelectorAll("[data-dots]").forEach((x) => x.classList.toggle("on", x === b));
     });
-    body.querySelector(".fx-on").onchange = async (e) => { const { setFx } = await import("./live.js?v=880d05e274"); setFx(e.target.checked); };
+    body.querySelector(".fx-on").onchange = async (e) => { const { setFx } = await import("./live.js?v=0d8eceb1cc"); setFx(e.target.checked); };
     body.querySelectorAll(".th-card").forEach((b) => b.onclick = async () => {
       const k = b.dataset.k;
       const th = themes.find((x) => x.key === k);
@@ -351,7 +351,7 @@ export async function renderSettings(view, nav, params) {
     body.querySelectorAll("[data-fl]").forEach((b) => b.onclick = () => { flag = b.dataset.fl; body.querySelectorAll("[data-fl]").forEach((x) => x.classList.toggle("on", x === b)); });
     body.querySelector(".save-prof").onclick = async () => { if (await save({ bio: body.querySelector(".bio-in").value, flag })) { me.flag = flag; prev(); } };
     // showcase: the player's achievements
-    import("./profile.js?v=880d05e274").then(async ({ achList }) => {
+    import("./profile.js?v=0d8eceb1cc").then(async ({ achList }) => {
       const all = await achList();
       const have = all.list.filter((x) => (me.ach_codes || []).includes(x.code));
       const grid = body.querySelector(".sc-grid");
@@ -436,4 +436,4 @@ const COLORS = { SGM: "#f5b700", GM: "#c0392b", IM: "#d35400", WGM: "#c2185b", F
 export const titleColor = (c) => COLORS[c] || "#7c2929";
 export function bestTitle(codes) { return PRESTIGE.find((c) => (codes || []).includes(c)) || null; }
 export { current };
-export const V = "880d05e274";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "0d8eceb1cc";  // the site version this file belongs to (main.js reloads the page after an update)

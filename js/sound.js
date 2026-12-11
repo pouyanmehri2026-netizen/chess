@@ -1,5 +1,5 @@
 // Studio-synthesized PCM board audio (Chess.com wooden acoustics) + Gotham Chess lightning & iconic laser-eyes SFX.
-import { store } from "./util.js?v=880d05e274";
+import { store } from "./util.js?v=0d8eceb1cc";
 
 let ctx = null;
 let enabled = store.get("sound", true);
@@ -260,69 +260,52 @@ const BUILDERS = {
     });
   },
 
-  // Gotham Chess ICONIC LASER EYES sound: high-voltage snap + searing meme plasma laser beam + vaporization blast!
+  // Gotham Chess ICONIC LASER EYES sound: instant, fast, unmistakable punchy laser strike!
   laser() {
-    return makeBuf(0.82, (out, sr, len) => {
+    return makeBuf(0.36, (out, sr, len) => {
       const rand = rng(1660);
       let ph1 = 0, ph2 = 0, phSub = 0, phSweep = 0;
       let lp = 0, bp = 0;
       for (let k = 0; k < len; k++) {
         const t = k / sr;
-        // 1) Initial plasma charge & eye-flash snap (0 - 45ms)
-        let charge = 0;
-        if (t < 0.055) {
-          const fc = 320 + 3400 * (t / 0.055) ** 1.7;
-          charge = Math.sin(2 * Math.PI * fc * t * 0.5) * Math.sin(Math.PI * (t / 0.055)) * 0.55;
-        }
-        // 2) Iconic downward laser pew-punch into searing Homelander/meme plasma roar
-        const bt = Math.max(0, t - 0.018);
-        const beamEnv = t < 0.018 ? 0 : Math.min(1, bt / 0.004) * (bt < 0.52 ? 1 : Math.exp(-(bt - 0.52) * 11));
-        const fSweep = 165 + 2650 * Math.exp(-bt * 24);
+        const env = Math.min(1, t / 0.0015) * (t < 0.2 ? 1 : Math.exp(-(t - 0.2) * 18));
+        const fSweep = 175 + 2950 * Math.exp(-t * 36);
         phSweep += (2 * Math.PI * fSweep) / sr;
 
-        // Growling FM-modulated twin sawtooth/pulse laser core (142Hz / 285Hz + intense plasma bite)
-        const vib = 1 + 0.025 * Math.sin(2 * Math.PI * 58 * bt);
-        const fCore = 144 * vib;
+        const fCore = 148 * (1 + 0.02 * Math.sin(2 * Math.PI * 64 * t));
         ph1 += (2 * Math.PI * fCore) / sr;
         ph2 += (2 * Math.PI * fCore * 2.01) / sr;
-        const fm = Math.sin(ph2 * 2) * 1.35;
+        const fm = Math.sin(ph2 * 2) * 1.45;
         const saw = ((ph1 / Math.PI) % 2) - 1;
-        const core = (Math.sin(ph1 + fm) * 0.52 + saw * 0.34 + Math.sin(phSweep) * 0.62);
+        const core = Math.sin(ph1 + fm) * 0.55 + saw * 0.38 + Math.sin(phSweep) * 0.68;
 
-        // Sub-bass chest punch on ignition + continuous low power hum
-        const fSub = 46 + 125 * Math.exp(-bt * 28);
+        const fSub = 48 + 150 * Math.exp(-t * 40);
         phSub += (2 * Math.PI * fSub) / sr;
-        const sub = Math.sin(phSub) * (0.58 * Math.exp(-bt * 8) + 0.24);
+        const sub = Math.sin(phSub) * (0.65 * Math.exp(-t * 12) + 0.25);
 
-        // Sizzling high-voltage plasma crackle + piece vaporization explosion at ~90ms
-        const n = rand();
-        lp += 0.48 * (n - lp);
-        bp += 0.09 * (lp - bp);
-        const sizzle = (lp - bp) * (0.45 + 0.35 * Math.sin(ph1));
-        const boomEnv = bt > 0.07 ? Math.exp(-(bt - 0.07) * 14) * Math.min(1, (bt - 0.07) / 0.005) : 0;
-        const boom = (lp * 0.75 + Math.sin(2 * Math.PI * 78 * bt) * 0.45) * boomEnv;
+        lp += 0.5 * (rand() - lp);
+        bp += 0.1 * (lp - bp);
+        const sizzle = (lp - bp) * 0.45;
 
-        const raw = charge + (core + sub + sizzle) * beamEnv + boom * 0.55;
-        // Heavy waveshaper drive gives that iconic deep-fried meme laser-eyes crunch
-        out[k] = Math.tanh(raw * 2.35) * 0.78;
+        out[k] = Math.tanh((core + sub + sizzle) * env * 2.55) * 0.84;
       }
     });
   },
 
-  // Rapid laser impact hit used for each piece during the stalemate full-army laser massacre
+  // Ultra-fast laser zap for rapid multi-piece stalemate sweep
   laser_hit() {
-    return makeBuf(0.28, (out, sr, len) => {
+    return makeBuf(0.15, (out, sr, len) => {
       const rand = rng(2500);
       let ph = 0, phCore = 0, lp = 0;
       for (let k = 0; k < len; k++) {
         const t = k / sr;
-        const env = Math.min(1, t / 0.002) * Math.exp(-t * 11.5);
-        const f = 190 + 2200 * Math.exp(-t * 34);
+        const env = Math.min(1, t / 0.0012) * Math.exp(-t * 20);
+        const f = 200 + 2600 * Math.exp(-t * 48);
         ph += (2 * Math.PI * f) / sr;
-        phCore += (2 * Math.PI * 156) / sr;
+        phCore += (2 * Math.PI * 158) / sr;
         lp += 0.55 * (rand() - lp);
-        const s = (Math.sin(ph) * 0.62 + Math.sin(phCore + Math.sin(phCore * 3) * 1.4) * 0.45 + lp * 0.52) * env;
-        out[k] = Math.tanh(s * 2.4) * 0.72;
+        const s = (Math.sin(ph) * 0.68 + Math.sin(phCore + Math.sin(phCore * 3) * 1.4) * 0.45 + lp * 0.42) * env;
+        out[k] = Math.tanh(s * 2.5) * 0.78;
       }
     });
   },

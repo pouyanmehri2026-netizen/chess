@@ -1,8 +1,8 @@
 // Who is using the website, their profile, their board design, and pop-ups for new achievements/titles.
-import * as api from "./api.js?v=880d05e274";
-import { store, esc, h } from "./util.js?v=880d05e274";
-import { t, fa } from "./i18n.js?v=880d05e274";
-import { play } from "./sound.js?v=880d05e274";
+import * as api from "./api.js?v=0d8eceb1cc";
+import { store, esc, h } from "./util.js?v=0d8eceb1cc";
+import { t, fa } from "./i18n.js?v=0d8eceb1cc";
+import { play } from "./sound.js?v=0d8eceb1cc";
 
 let me = null;
 const listeners = new Set();

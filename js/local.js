@@ -2,14 +2,14 @@
 // so the bots answer instantly and keep working even when the game server is offline.
 // Includes Gotham Chess: custom 1–2500 Elo, iconic lines, eye-lightning blunder takeback,
 // repeat-blunder piece laser vaporization, and winning-position stalemate laser massacre!
-import { Chess } from "./vendor/chess.js?v=880d05e274";
-import { GameView, START_FEN, CLS } from "./gameview.js?v=880d05e274";
-import { getEngine } from "./engine.js?v=880d05e274";
-import { t, fa } from "./i18n.js?v=880d05e274";
-import "./i18n3.js?v=880d05e274";
-import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=880d05e274";
-import { play } from "./sound.js?v=880d05e274";
-import * as api from "./api.js?v=880d05e274";
+import { Chess } from "./vendor/chess.js?v=0d8eceb1cc";
+import { GameView, START_FEN, CLS } from "./gameview.js?v=0d8eceb1cc";
+import { getEngine } from "./engine.js?v=0d8eceb1cc";
+import { t, fa } from "./i18n.js?v=0d8eceb1cc";
+import "./i18n3.js?v=0d8eceb1cc";
+import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=0d8eceb1cc";
+import { play } from "./sound.js?v=0d8eceb1cc";
+import * as api from "./api.js?v=0d8eceb1cc";
 
 // How each bot chooses its moves (levels match the Bale bot: club 1–11, Stockfish 21–28, Gotham 30).
 const PLAY = {
@@ -45,7 +45,7 @@ function cfgForCustomElo(rawElo) {
 
 let BOTS = null;
 export async function loadBots() {
-  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=880d05e274")).json();
+  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=0d8eceb1cc")).json();
   return BOTS;
 }
 export function botName(b) { return (b.title ? b.title + " " : "") + (fa() ? b.name_fa : b.name); }
@@ -391,7 +391,7 @@ export class LocalGame {
     const targets = myPieces.map((p) => p.square);
 
     await this.view.fireGothamLaser(targets, {
-      perSquareMs: Math.max(95, Math.min(165, Math.round(1300 / Math.max(2, targets.length)))),
+      perSquareMs: Math.max(48, Math.min(80, Math.round(620 / Math.max(2, targets.length)))),
     });
     if (!this.alive) return;
 
@@ -535,7 +535,7 @@ export class LocalGame {
 
       // 2nd time repeating the same blunder: LASER THAT PIECE OFF THE BOARD!!
       this.say("blunder_laser", 1, 5800);
-      await this.view.fireGothamLaser([legal.to], { holdMs: 420 });
+      await this.view.fireGothamLaser([legal.to], { holdMs: 145 });
       if (!this.alive || this.s.over) return;
       this.view.board.setMarks([]);
 
@@ -782,4 +782,4 @@ export class LocalGame {
     }
   }
 }
-export const V = "880d05e274";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "0d8eceb1cc";  // the site version this file belongs to (main.js reloads the page after an update)

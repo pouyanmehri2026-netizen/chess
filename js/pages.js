@@ -1,11 +1,11 @@
 // The two menu pages: Play (online matchmaking, friend invites, resume) and Bots (pick an opponent).
-import { t, fa } from "./i18n.js?v=880d05e274";
-import "./i18n3.js?v=880d05e274";
-import { store, esc, toast, sleep, confirmBox, titleHtml, nameHtml, modal } from "./util.js?v=880d05e274";
-import * as api from "./api.js?v=880d05e274";
-import { loadBots, botName } from "./local.js?v=880d05e274";
-import { play } from "./sound.js?v=880d05e274";
-import { loadMe as sessionMe } from "./session.js?v=880d05e274";
+import { t, fa } from "./i18n.js?v=0d8eceb1cc";
+import "./i18n3.js?v=0d8eceb1cc";
+import { store, esc, toast, sleep, confirmBox, titleHtml, nameHtml, modal } from "./util.js?v=0d8eceb1cc";
+import * as api from "./api.js?v=0d8eceb1cc";
+import { loadBots, botName } from "./local.js?v=0d8eceb1cc";
+import { play } from "./sound.js?v=0d8eceb1cc";
+import { loadMe as sessionMe } from "./session.js?v=0d8eceb1cc";
 
 // the game modes offered right on the Play page (all of them are on #/modes)
 const QUICK_MODES = [["standard", "♟️"], ["960", "🎲"], ["koth", "👑"], ["3check", "✚"], ["atomic", "💥"], ["crazyhouse", "🪂"],
@@ -151,7 +151,7 @@ export function renderPlay(view, nav) {
         try {
           const r = await api.post("invite", { t: u, tc, rated: mode === "standard" || mode === "960", mode, color, l: fa() ? "fa" : "en" });
           if (!r.code) { toast(r.error || t("offline")); return false; }
-          const { inviteModal } = await import("./modes.js?v=880d05e274");
+          const { inviteModal } = await import("./modes.js?v=0d8eceb1cc");
           inviteModal(r);
           return true;
         } catch { toast(t("offline")); return false; }
@@ -332,7 +332,7 @@ export async function renderBots(view, nav) {
     setup.classList.add("open");
     if (scroll && window.innerWidth < 900) setup.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
-  import("./modes.js?v=880d05e274").then(({ customBots }) => customBots()).then((list) => {
+  import("./modes.js?v=0d8eceb1cc").then(({ customBots }) => customBots()).then((list) => {
     extra = list || [];
     const box = view.querySelector(".xbots");
     if (!box || !extra.length) return;
@@ -428,4 +428,4 @@ export async function renderBots(view, nav) {
   });
   return { destroy() {} };
 }
-export const V = "880d05e274";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "0d8eceb1cc";  // the site version this file belongs to (main.js reloads the page after an update)

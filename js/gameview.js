@@ -1,11 +1,11 @@
 // The game screen shared by online games, bot games, spectating and Game Review:
 // player bars + clocks, the locked board, move list / history browsing, review panel, end-of-game card.
-import { Board, sqXY } from "./board.js?v=880d05e274";
-import { Chess } from "./vendor/chess.js?v=880d05e274";
-import { t, fa } from "./i18n.js?v=880d05e274";
-import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=880d05e274";
-import "./i18n3.js?v=880d05e274";
-import { play, playMove, soundOn, setSound } from "./sound.js?v=880d05e274";
+import { Board, sqXY } from "./board.js?v=0d8eceb1cc";
+import { Chess } from "./vendor/chess.js?v=0d8eceb1cc";
+import { t, fa } from "./i18n.js?v=0d8eceb1cc";
+import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=0d8eceb1cc";
+import "./i18n3.js?v=0d8eceb1cc";
+import { play, playMove, soundOn, setSound } from "./sound.js?v=0d8eceb1cc";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -549,20 +549,19 @@ export class GameView {
       const eyes = [[38.5, 31.5], [61.3, 31.6]];
       let paths = "";
       for (const [ex, ey] of eyes) {
-        paths += `<circle cx="${ex}" cy="${ey}" r="6.5" fill="rgba(255,230,90,.85)" filter="drop-shadow(0 0 4px #00e5ff)"/>`;
+        paths += `<circle cx="${ex}" cy="${ey}" r="6" fill="rgba(255,0,0,.85)" filter="drop-shadow(0 0 4px #ff0000)"/>`;
         for (let b = 0; b < 4; b++) {
           const ang = (Math.PI * 2 * b) / 4 + (Math.random() - 0.5) * 1.1;
           let x = ex, y = ey, d = `M${x.toFixed(1)},${y.toFixed(1)}`;
           for (let s = 1; s <= 3; s++) {
-            const r = s * (6 + Math.random() * 5.5);
-            const jitter = (Math.random() - 0.5) * 9;
+            const r = s * (5.5 + Math.random() * 5);
+            const jitter = (Math.random() - 0.5) * 8.5;
             x = ex + Math.cos(ang) * r - Math.sin(ang) * jitter;
             y = ey + Math.sin(ang) * r + Math.cos(ang) * jitter;
             d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
           }
-          const col = b % 2 === 0 ? "#7df9ff" : "#ffe659";
-          paths += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
-          paths += `<path d="${d}" fill="none" stroke="#fff" stroke-width="0.9" stroke-linecap="round"/>`;
+          paths += `<path d="${d}" fill="none" stroke="#ff0000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+          paths += `<path d="${d}" fill="none" stroke="#ff6666" stroke-width="0.9" stroke-linecap="round"/>`;
         }
       }
       svg.innerHTML = paths;
@@ -575,8 +574,8 @@ export class GameView {
     }, 55);
   }
 
-  // Shoot twin iconic crimson-plasma laser beams from Gotham's two eyeballs straight onto target square(s)!
-  async fireGothamLaser(squares, { onHit = null, perSquareMs = 150, holdMs = 340 } = {}) {
+  // Fast, hard-to-ignore, 100% PURE RED twin laser strike from Gotham's eyeballs onto target square(s)
+  async fireGothamLaser(squares, { onHit = null, perSquareMs = 60, holdMs = 140 } = {}) {
     const targets = (squares || []).filter(Boolean);
     if (!targets.length) return;
     const av = this.gothamAvatar();
@@ -616,83 +615,57 @@ export class GameView {
       return [br.left + ((gx + 0.5) / 8) * br.width, br.top + ((gy + 0.5) / 8) * br.height, br.width / 8];
     };
 
-    const spawnScorch = (sq) => {
+    const hitSquare = (sq) => {
       const fxLayer = this.board.lFx || this.board.lMk;
-      if (!fxLayer) return;
-      const [gx, gy] = sqXY(sq, this.board.orient);
-      const crater = document.createElement("div");
-      crater.className = "laser-crater";
-      crater.style.transform = `translate3d(${gx * 100}%,${gy * 100}%,0)`;
-      crater.innerHTML = `<span class="lc-ring"></span><span class="lc-core"></span>`;
-      fxLayer.appendChild(crater);
-      setTimeout(() => crater.remove(), 1700);
-
-      // Vaporize the piece visual element immediately with fiery flash
+      if (fxLayer) {
+        const [gx, gy] = sqXY(sq, this.board.orient);
+        const pulse = document.createElement("div");
+        pulse.className = "laser-crater";
+        pulse.style.transform = `translate3d(${gx * 100}%,${gy * 100}%,0)`;
+        pulse.innerHTML = `<span class="lc-ring"></span>`;
+        fxLayer.appendChild(pulse);
+        setTimeout(() => pulse.remove(), 260);
+      }
       const pcEl = this.board.els.get(sq);
       if (pcEl) pcEl.classList.add("pc-vaporize");
     };
 
-    const drawBeamTo = (tx, ty, cellW, jitter = 1) => {
+    const drawBeamTo = (X, Y, cellW, flashAlpha = 0) => {
       const [[lx, ly], [rx, ry]] = eyeCoords();
-      const jx = (Math.random() - 0.5) * 3.5 * jitter;
-      const jy = (Math.random() - 0.5) * 3.5 * jitter;
-      const X = tx + jx, Y = ty + jy;
-      const rBlast = Math.max(18, cellW * 0.48);
-      let sparks = "";
-      for (let i = 0; i < 7; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const d1 = rBlast * (0.3 + Math.random() * 0.9);
-        const d2 = d1 + 10 + Math.random() * 18;
-        sparks += `<line x1="${(X + Math.cos(a) * d1).toFixed(1)}" y1="${(Y + Math.sin(a) * d1).toFixed(1)}" x2="${(X + Math.cos(a) * d2).toFixed(1)}" y2="${(Y + Math.sin(a) * d2).toFixed(1)}" stroke="${i % 2 ? "#fff275" : "#ff2a2a"}" stroke-width="2.4" stroke-linecap="round"/>`;
-      }
+      const rHit = Math.max(16, cellW * 0.44);
+      const flash = flashAlpha > 0
+        ? `<rect x="0" y="0" width="100%" height="100%" fill="rgba(255,0,0,${flashAlpha.toFixed(2)})"/>`
+        : "";
       const beam = (ex, ey) => `
-        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="12" fill="rgba(255,20,20,.55)"/>
-        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="6" fill="#fff"/>
-        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="rgba(255,0,34,.42)" stroke-width="18" stroke-linecap="round"/>
-        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ff2200" stroke-width="8.5" stroke-linecap="round"/>
-        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ffaa33" stroke-width="4.2" stroke-linecap="round"/>
-        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>`;
-      layer.innerHTML = `${beam(lx, ly)}${beam(rx, ry)}
-        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rBlast * 1.15).toFixed(1)}" fill="rgba(255,30,0,.34)"/>
-        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rBlast * 0.62).toFixed(1)}" fill="rgba(255,180,40,.78)"/>
-        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rBlast * 0.28).toFixed(1)}" fill="#ffffff"/>
-        ${sparks}`;
+        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="15" fill="rgba(255,0,0,.45)"/>
+        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="7" fill="#ff0000"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="rgba(255,0,0,.34)" stroke-width="26" stroke-linecap="round"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="rgba(255,0,0,.9)" stroke-width="11" stroke-linecap="round"/>
+        <line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#ff1e1e" stroke-width="4.5" stroke-linecap="round"/>`;
+      layer.innerHTML = `${flash}${beam(lx, ly)}${beam(rx, ry)}
+        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rHit * 1.1).toFixed(1)}" fill="rgba(255,0,0,.38)"/>
+        <circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(rHit * 0.5).toFixed(1)}" fill="#ff0000"/>`;
     };
 
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     play("laser");
-    let prevPt = null;
     for (let idx = 0; idx < targets.length; idx++) {
       const sq = targets[idx];
-      if (idx > 0) {
-        play("laser_hit", { rate: 0.94 + Math.min(0.32, idx * 0.03) });
-        if (idx % 5 === 0) play("laser", { volume: 0.75 });
-      }
+      if (idx > 0) play("laser_hit", { rate: 1 + Math.min(0.35, idx * 0.035) });
       const [tx, ty, cellW] = sqCenter(sq);
-      // Smooth rapid sweep from previous square to next square
-      if (prevPt) {
-        const steps = 3;
-        for (let s = 1; s <= steps; s++) {
-          const k = s / steps;
-          drawBeamTo(prevPt[0] + (tx - prevPt[0]) * k, prevPt[1] + (ty - prevPt[1]) * k, cellW, 0.8);
-          await wait(Math.round(perSquareMs * 0.35 / steps));
-        }
-      }
-      spawnScorch(sq);
+      hitSquare(sq);
       if (onHit) onHit(sq, idx);
-      const dwell = targets.length === 1 ? holdMs : Math.round(perSquareMs * 0.65);
-      const tEnd = performance.now() + dwell;
-      while (performance.now() < tEnd) {
-        const [cx, cy, cw] = sqCenter(sq);
-        drawBeamTo(cx, cy, cw, 1.2);
-        await wait(28);
-      }
-      prevPt = [tx, ty];
+      drawBeamTo(tx, ty, cellW, idx === 0 ? 0.22 : 0.12);
+      const dwell = targets.length === 1 ? holdMs : perSquareMs;
+      await wait(Math.round(dwell * 0.45));
+      const [tx2, ty2, cw2] = sqCenter(sq);
+      drawBeamTo(tx2, ty2, cw2, 0);
+      await wait(Math.round(dwell * 0.55));
     }
 
-    layer.style.transition = "opacity .16s ease-out";
+    layer.style.transition = "opacity .06s linear";
     layer.style.opacity = "0";
-    await wait(165);
+    await wait(60);
     layer.remove();
     if (wrapEl) wrapEl.classList.remove("laser-shake");
     if (av) av.classList.remove("eyes-laser", "mega");
