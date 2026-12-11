@@ -1,9 +1,9 @@
 // Player profiles (#/u/<username>, #/p/<id>), the leaderboard (#/leaderboard) and the achievements list.
-import * as api from "./api.js?v=a5fee7f3f4";
-import { t, fa } from "./i18n.js?v=a5fee7f3f4";
-import "./i18n3.js?v=a5fee7f3f4";
-import { esc, toast, modal, titleHtml, tagHtml, nameHtml, profileHref, dateText, timeAgo } from "./util.js?v=a5fee7f3f4";
-import { current } from "./session.js?v=a5fee7f3f4";
+import * as api from "./api.js?v=b7ead1b0e2";
+import { t, fa } from "./i18n.js?v=b7ead1b0e2";
+import "./i18n3.js?v=b7ead1b0e2";
+import { esc, toast, modal, titleHtml, tagHtml, nameHtml, profileHref, dateText, timeAgo } from "./util.js?v=b7ead1b0e2";
+import { current } from "./session.js?v=b7ead1b0e2";
 
 const L = () => (fa() ? "fa" : "en");
 const cache = {};
@@ -166,4 +166,4 @@ export async function renderLeaderboard(view, nav, params) {
   draw();
   return { destroy() {} };
 }
-export const V = "a5fee7f3f4";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "b7ead1b0e2";  // the site version this file belongs to (main.js reloads the page after an update)

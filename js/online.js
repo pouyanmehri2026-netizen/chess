@@ -1,14 +1,14 @@
 // Online games (play or watch) against people, through the Chess bot's game server,
 // and the Game Review page (server review for saved games, in-browser review for bot games).
-import { Chess } from "./vendor/chess.js?v=a5fee7f3f4";
-import { GameView, START_FEN, pieceSan, plainFen, WILD_ICON, lastSquares } from "./gameview.js?v=a5fee7f3f4";
-import { t, fa } from "./i18n.js?v=a5fee7f3f4";
-import { store, toast, confirmBox, sleep, esc } from "./util.js?v=a5fee7f3f4";
-import { play } from "./sound.js?v=a5fee7f3f4";
-import * as api from "./api.js?v=a5fee7f3f4";
-import { reviewGame, openingName } from "./reviewer.js?v=a5fee7f3f4";
-import { loadBots, botName } from "./local.js?v=a5fee7f3f4";
-import { GameChat } from "./chat.js?v=a5fee7f3f4";
+import { Chess } from "./vendor/chess.js?v=b7ead1b0e2";
+import { GameView, START_FEN, pieceSan, plainFen, WILD_ICON, lastSquares } from "./gameview.js?v=b7ead1b0e2";
+import { t, fa } from "./i18n.js?v=b7ead1b0e2";
+import { store, toast, confirmBox, sleep, esc } from "./util.js?v=b7ead1b0e2";
+import { play } from "./sound.js?v=b7ead1b0e2";
+import * as api from "./api.js?v=b7ead1b0e2";
+import { reviewGame, openingName } from "./reviewer.js?v=b7ead1b0e2";
+import { loadBots, botName } from "./local.js?v=b7ead1b0e2";
+import { GameChat } from "./chat.js?v=b7ead1b0e2";
 
 const CLIENT = store.get("client") || (() => { const c = Math.random().toString(36).slice(2, 12); store.set("client", c); return c; })();
 
@@ -481,4 +481,4 @@ export class ReviewPage {
 }
 
 export { pieceSan };
-export const V = "a5fee7f3f4";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "b7ead1b0e2";  // the site version this file belongs to (main.js reloads the page after an update)

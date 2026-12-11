@@ -1,11 +1,11 @@
 // The game screen shared by online games, bot games, spectating and Game Review:
 // player bars + clocks, the locked board, move list / history browsing, review panel, end-of-game card.
-import { Board, sqXY } from "./board.js?v=a5fee7f3f4";
-import { Chess } from "./vendor/chess.js?v=a5fee7f3f4";
-import { t, fa } from "./i18n.js?v=a5fee7f3f4";
-import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=a5fee7f3f4";
-import "./i18n3.js?v=a5fee7f3f4";
-import { play, playMove, soundOn, setSound } from "./sound.js?v=a5fee7f3f4";
+import { Board, sqXY } from "./board.js?v=b7ead1b0e2";
+import { Chess } from "./vendor/chess.js?v=b7ead1b0e2";
+import { t, fa } from "./i18n.js?v=b7ead1b0e2";
+import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=b7ead1b0e2";
+import "./i18n3.js?v=b7ead1b0e2";
+import { play, playMove, soundOn, setSound } from "./sound.js?v=b7ead1b0e2";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 

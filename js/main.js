@@ -1,14 +1,14 @@
 // Chess — the website: online games, bots, puzzles, accounts, profiles, chat and the admin panel.
-import { setLang, t, LANG, fa } from "./i18n.js?v=a5fee7f3f4";
-import "./i18n3.js?v=a5fee7f3f4";
-import { store, toast, esc, titleHtml } from "./util.js?v=a5fee7f3f4";
-import * as api from "./api.js?v=a5fee7f3f4";
-import { soundOn, setSound } from "./sound.js?v=a5fee7f3f4";
-import { loadMe, applyTheme, onMe, isStaff, setSession, banner } from "./session.js?v=a5fee7f3f4";
-import { startLive, applyDots, loadLiveThemes } from "./live.js?v=a5fee7f3f4";
+import { setLang, t, LANG, fa } from "./i18n.js?v=b7ead1b0e2";
+import "./i18n3.js?v=b7ead1b0e2";
+import { store, toast, esc, titleHtml } from "./util.js?v=b7ead1b0e2";
+import * as api from "./api.js?v=b7ead1b0e2";
+import { soundOn, setSound } from "./sound.js?v=b7ead1b0e2";
+import { loadMe, applyTheme, onMe, isStaff, setSession, banner } from "./session.js?v=b7ead1b0e2";
+import { startLive, applyDots, loadLiveThemes } from "./live.js?v=b7ead1b0e2";
 
 const view = document.getElementById("view");
-const V = "a5fee7f3f4";
+const V = "b7ead1b0e2";
 
 // Pages load on demand. If the site was updated since this page opened, the new files don't fit the old
 // ones (two copies of the language and log-in state) — so reload once and everything is the new version.
@@ -132,19 +132,19 @@ async function route() {
   window.scrollTo(0, 0);
   try {
     if (page === "modes" || page === "mode") {
-      const { renderModes } = await lazy("./modes.js?v=a5fee7f3f4");
+      const { renderModes } = await lazy("./modes.js?v=b7ead1b0e2");
       if (my === routing) current = await renderModes(view, nav, { ...params, id: page === "mode" ? parts[1] : params.id });
     } else if (page === "editor") {
-      const { renderEditor } = await lazy("./editor.js?v=a5fee7f3f4");
+      const { renderEditor } = await lazy("./editor.js?v=b7ead1b0e2");
       if (my === routing) current = await renderEditor(view, nav, params);
     } else if (page === "join" && parts[1]) {
-      const { renderJoin } = await lazy("./pages.js?v=a5fee7f3f4");
+      const { renderJoin } = await lazy("./pages.js?v=b7ead1b0e2");
       if (my === routing) current = await renderJoin(view, nav, parts[1]);
     } else if (page === "bots") {
-      const { renderBots } = await lazy("./pages.js?v=a5fee7f3f4");
+      const { renderBots } = await lazy("./pages.js?v=b7ead1b0e2");
       if (my === routing) current = await renderBots(view, nav);
     } else if (page === "bot") {
-      const { LocalGame } = await lazy("./local.js?v=a5fee7f3f4");
+      const { LocalGame } = await lazy("./local.js?v=b7ead1b0e2");
       const saved = store.get("botgame");
       if (params.level && params.new && (!saved || String(saved.id) !== params.new)) {
         const tc = params.tc && params.tc !== "none" ? params.tc.split("+").map(Number) : null;
@@ -154,49 +154,49 @@ async function route() {
       } else if (saved) current = new LocalGame(view, { saved }, nav);
       else nav("#/bots");
     } else if (page === "puzzles" || page === "sprint") {
-      const { Puzzles } = await lazy("./puzzles.js?v=a5fee7f3f4");
+      const { Puzzles } = await lazy("./puzzles.js?v=b7ead1b0e2");
       current = new Puzzles(view, nav, page === "sprint" ? "sprint" : "rated");
     } else if (page === "game" && parts[1]) {
-      const { OnlineGame } = await lazy("./online.js?v=a5fee7f3f4");
+      const { OnlineGame } = await lazy("./online.js?v=b7ead1b0e2");
       current = new OnlineGame(view, parts[1], nav);
     } else if (page === "watch" && parts[1]) {
-      const { OnlineGame } = await lazy("./online.js?v=a5fee7f3f4");
+      const { OnlineGame } = await lazy("./online.js?v=b7ead1b0e2");
       let tok = null;
       try { const r = await api.get("pub/watch", { id: parts[1] }); tok = r.t; if (!tok) toast(r.error || t("game_gone")); } catch { toast(t("offline")); }
       if (my !== routing) return;
       if (tok) current = new OnlineGame(view, tok, nav, { watch: true }); else nav("#/play");
     } else if (page === "review" && parts[1]) {
-      const { ReviewPage } = await lazy("./online.js?v=a5fee7f3f4");
+      const { ReviewPage } = await lazy("./online.js?v=b7ead1b0e2");
       current = new ReviewPage(view, parts[1], nav);
     } else if (page === "lreview") {
-      const { ReviewPage } = await lazy("./online.js?v=a5fee7f3f4");
+      const { ReviewPage } = await lazy("./online.js?v=b7ead1b0e2");
       const g = store.get("lastLocal");
       if (g && g.moves && g.moves.length) current = new ReviewPage(view, null, nav, { local: g }); else nav("#/bots");
     } else if (page === "login") {
-      const { renderLogin } = await lazy("./account.js?v=a5fee7f3f4");
+      const { renderLogin } = await lazy("./account.js?v=b7ead1b0e2");
       if (store.get("sess") && !params.mode) { nav(params.next ? decodeURIComponent(params.next) : "#/settings"); return; }
       current = renderLogin(view, nav, params);
     } else if (page === "settings") {
-      const { renderSettings } = await lazy("./account.js?v=a5fee7f3f4");
+      const { renderSettings } = await lazy("./account.js?v=b7ead1b0e2");
       current = await renderSettings(view, nav, params);
     } else if ((page === "u" || page === "p") && parts[1]) {
-      const { renderProfile } = await lazy("./profile.js?v=a5fee7f3f4");
+      const { renderProfile } = await lazy("./profile.js?v=b7ead1b0e2");
       current = await renderProfile(view, nav, page === "u" ? { user: decodeURIComponent(parts[1]) } : { pid: parts[1] });
     } else if (page === "me") {
       const link = meLink();
       nav(link || "#/login");
       return;
     } else if (page === "leaderboard") {
-      const { renderLeaderboard } = await lazy("./profile.js?v=a5fee7f3f4");
+      const { renderLeaderboard } = await lazy("./profile.js?v=b7ead1b0e2");
       current = await renderLeaderboard(view, nav, params);
     } else if (page === "chat") {
-      const { renderChat } = await lazy("./chat.js?v=a5fee7f3f4");
+      const { renderChat } = await lazy("./chat.js?v=b7ead1b0e2");
       current = await renderChat(view, nav);
     } else if (page === "admin") {
-      const { renderAdmin } = await lazy("./admin.js?v=a5fee7f3f4");
+      const { renderAdmin } = await lazy("./admin.js?v=b7ead1b0e2");
       current = await renderAdmin(view, nav, params);
     } else {
-      const { renderPlay } = await lazy("./pages.js?v=a5fee7f3f4");
+      const { renderPlay } = await lazy("./pages.js?v=b7ead1b0e2");
       current = renderPlay(view, nav);
     }
   } catch (e) {
@@ -207,7 +207,7 @@ async function route() {
 
 // logged in to a website-only account and just came from a Bale link: offer to make them one player
 async function offerLink(key, acc) {
-  const { confirmBox } = await lazy("./util.js?v=a5fee7f3f4");
+  const { confirmBox } = await lazy("./util.js?v=b7ead1b0e2");
   if (!(await confirmBox(t("link_this_bale", { name: acc.username }), t("link_yes"), t("not_now")))) return;
   try {
     const r = await api.post("link_key", { t: store.get("sess"), u: key, l: fa() ? "fa" : "en" });

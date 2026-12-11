@@ -1,6 +1,6 @@
 // Stockfish 19 (lite, single-threaded WebAssembly) running in a Web Worker, right in the browser.
-const JS = new URL("../engine/stockfish-19-lite-single.js?v=a5fee7f3f4", import.meta.url).href;
-const WASM = new URL("../engine/stockfish-19-lite-single.wasm?v=a5fee7f3f4", import.meta.url).href;
+const JS = new URL("../engine/stockfish-19-lite-single.js?v=b7ead1b0e2", import.meta.url).href;
+const WASM = new URL("../engine/stockfish-19-lite-single.wasm?v=b7ead1b0e2", import.meta.url).href;
 export const MATE = 100000;
 
 export class Engine {
