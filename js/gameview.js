@@ -1,11 +1,11 @@
 // The game screen shared by online games, bot games, spectating and Game Review:
 // player bars + clocks, the locked board, move list / history browsing, review panel, end-of-game card.
-import { Board, sqXY } from "./board.js?v=0d8eceb1cc";
-import { Chess } from "./vendor/chess.js?v=0d8eceb1cc";
-import { t, fa } from "./i18n.js?v=0d8eceb1cc";
-import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=0d8eceb1cc";
-import "./i18n3.js?v=0d8eceb1cc";
-import { play, playMove, soundOn, setSound } from "./sound.js?v=0d8eceb1cc";
+import { Board, sqXY } from "./board.js?v=41fd6f42da";
+import { Chess } from "./vendor/chess.js?v=41fd6f42da";
+import { t, fa } from "./i18n.js?v=41fd6f42da";
+import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=41fd6f42da";
+import "./i18n3.js?v=41fd6f42da";
+import { play, playMove, soundOn, setSound } from "./sound.js?v=41fd6f42da";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -116,12 +116,12 @@ export class GameView {
     <div class="gv-live"></div>
   </div>
   <div class="gv-main">
-    <div class="pbar" data-pos="top"></div>
+    <div class="pbar" data-pos="top" dir="ltr"></div>
     <div class="gv-boardrow">
       <div class="evalbar" hidden><div class="ev-fill"></div><span class="ev-t"></span></div>
-      <div class="board-wrap"><div class="board"></div><div class="bubble" data-pos="top"></div><div class="bubble" data-pos="bot"></div><div class="gv-over"></div></div>
+      <div class="board-wrap"><div class="board"></div><div class="gv-over"></div></div>
     </div>
-    <div class="pbar" data-pos="bot"></div>
+    <div class="pbar" data-pos="bot" dir="ltr"></div>
   </div>
   <aside class="gv-side">
     <div class="gs-head"></div>
@@ -231,6 +231,10 @@ export class GameView {
     if (!gv) return;
     const W = window.innerWidth, H = window.innerHeight;
     const evalOn = !this.$(".evalbar").hidden;
+    const topBot = !!this.$('.pbar[data-pos="top"].is-bot');
+    const topBarH = topBot ? (W >= 900 ? 72 : 62) : (W >= 900 ? 50 : 48);
+    const botBarH = W >= 900 ? 50 : 48;
+    gv.style.setProperty("--bar-top", topBarH + "px");
     let size;
     if (W >= 900) {
       const side = document.getElementById("side");
@@ -238,12 +242,12 @@ export class GameView {
       const panel = Math.min(400, Math.max(320, W * 0.27));
       gv.style.setProperty("--pw", panel + "px");
       const availW = W - sideW - panel - 64 - (evalOn ? 34 : 0);
-      const availH = H - 2 * 56 - 44;
+      const availH = H - topBarH - botBarH - 42;
       size = Math.min(availW, availH, 920);
     } else {
       // phone: everything except the board has a fixed height; the board takes what is left
       const hOf = (q) => { const el = this.$(q); return el && !el.hidden ? el.offsetHeight : 0; };
-      const fixed = hOf(".gv-top") + 2 * (hOf(".pbar") || 48) + hOf(".gs-review") + hOf(".gs-coach") +
+      const fixed = hOf(".gv-top") + topBarH + botBarH + hOf(".gs-review") + hOf(".gs-coach") +
         (hOf(".gs-moves") || 38) + Math.max(hOf(".gs-actions"), 64) + 30;
       size = Math.min(W - (evalOn ? 18 : 0), H - fixed);
     }
@@ -276,6 +280,7 @@ export class GameView {
       const p = this.players[color] || {};
       const el = this.$(`.pbar[data-pos="${pos}"]`);
       el.dataset.color = color;
+      el.classList.toggle("is-bot", !!p.bot);
       const av = p.avatar
         ? `<div class="av bot has-img${p.gotham ? " gotham-av" : ""}" style="background:${esc(p.color || "#111")}"><img src="${esc(p.avatar)}" alt="${esc(p.name || "")}">${p.gotham ? '<i class="geye l"></i><i class="geye r"></i>' : ""}</div>`
         : p.bot
@@ -283,15 +288,17 @@ export class GameView {
           : `<div class="av ${color}"><span class="pc" data-c="${color}K"></span></div>`;
       const tc = p.title_color || (p.bot ? "#7c2929" : null);
       const elo = p.inf ? "∞" : p.elo;
-      el.innerHTML = `${av}<div class="pinfo"><div class="pn${p.pid ? " link" : ""}">${titleHtml(p.title, tc)}` +
+      el.innerHTML = `${av}<div class="pinfo"><div class="phead"><div class="pn${p.pid ? " link" : ""}">${titleHtml(p.title, tc)}` +
         `<span class="nm" dir="auto">${esc(p.name || "")}</span>${elo ? `<span class="rt">(${esc(elo)})</span>` : ""}${p.ai ? `<span class="ai-pill">AI</span>` : ""}` +
         `${p.flag ? `<span class="flag">${esc(p.flag)}</span>` : ""}${tagHtml(p.tag, "sm")}${showHtml(p.show)}</div><div class="caps" dir="ltr"></div></div>` +
+        `${p.bot ? `<div class="bubble" dir="auto"></div>` : ""}</div>` +
         `<div class="react"></div><div class="clock" dir="ltr" hidden><span></span></div>`;
     }
     this.renderCaps();
     this.renderClocks(true);
     if (this._ck) this.setChecks(...this._ck);
     if (this._pk) this.setPockets(...this._pk);
+    this.fit();
   }
 
   renderCaps() {
@@ -492,14 +499,19 @@ export class GameView {
     el.innerHTML = html || "";
   }
 
-  say(color, text, ms = 4500) {
-    const pos = this.$(`.pbar[data-color="${color}"]`)?.dataset.pos;
-    const el = pos && this.$(`.bubble[data-pos="${pos}"]`);
+  say(color, text, ms = 7500) {
+    const bar = this.$(`.pbar[data-color="${color}"]`);
+    const el = bar && bar.querySelector(".bubble");
     if (!el || !text) return;
     el.textContent = text;
+    el.scrollTop = 0;
     el.classList.add("on");
+    bar.classList.add("speaking");
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove("on"), ms);
+    el._t = setTimeout(() => {
+      el.classList.remove("on");
+      bar.classList.remove("speaking");
+    }, ms);
   }
 
   react(color, text) {
@@ -533,7 +545,7 @@ export class GameView {
     return this.$(".pbar .gotham-av");
   }
 
-  // Toggle small crackling electric lightning bolts directly on Gotham's two cursed pupils
+  // Small yellow glowing dot in the center of each pupil + really small yellow lightning arcs (silent, ~1s)
   setGothamLightning(on) {
     const av = this.gothamAvatar();
     if (!av) return;
@@ -545,23 +557,28 @@ export class GameView {
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.setAttribute("class", "g-bolt-svg");
     const drawBolts = () => {
-      // Exact pupil centers in 100x100 space: L(38.5, 31.5), R(61.3, 31.6)
-      const eyes = [[38.5, 31.5], [61.3, 31.6]];
+      // Exact pupil centers in 100x100 space: L(38.47, 31.48), R(61.33, 31.59)
+      const eyes = [[38.47, 31.48], [61.33, 31.59]];
       let paths = "";
       for (const [ex, ey] of eyes) {
-        paths += `<circle cx="${ex}" cy="${ey}" r="6" fill="rgba(255,0,0,.85)" filter="drop-shadow(0 0 4px #ff0000)"/>`;
-        for (let b = 0; b < 4; b++) {
-          const ang = (Math.PI * 2 * b) / 4 + (Math.random() - 0.5) * 1.1;
-          let x = ex, y = ey, d = `M${x.toFixed(1)},${y.toFixed(1)}`;
+        // Small yellow glowing dot right in the middle of each pupil
+        paths += `<circle cx="${ex}" cy="${ey}" r="3.4" fill="rgba(255,220,0,.42)"/>`;
+        paths += `<circle cx="${ex}" cy="${ey}" r="1.75" fill="#ffe600"/>`;
+        paths += `<circle cx="${ex}" cy="${ey}" r="0.85" fill="#fffde0"/>`;
+        // Really small yellow lightning micro-arcs right around the pupil
+        for (let b = 0; b < 3; b++) {
+          const ang = (Math.PI * 2 * b) / 3 + (Math.random() - 0.5) * 1.3;
+          let x = ex + Math.cos(ang) * 1.2, y = ey + Math.sin(ang) * 1.2;
+          let d = `M${x.toFixed(2)},${y.toFixed(2)}`;
           for (let s = 1; s <= 3; s++) {
-            const r = s * (5.5 + Math.random() * 5);
-            const jitter = (Math.random() - 0.5) * 8.5;
+            const r = 1.2 + s * (1.4 + Math.random() * 1.15);
+            const jitter = (Math.random() - 0.5) * 2.4;
             x = ex + Math.cos(ang) * r - Math.sin(ang) * jitter;
             y = ey + Math.sin(ang) * r + Math.cos(ang) * jitter;
-            d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
+            d += ` L${x.toFixed(2)},${y.toFixed(2)}`;
           }
-          paths += `<path d="${d}" fill="none" stroke="#ff0000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
-          paths += `<path d="${d}" fill="none" stroke="#ff6666" stroke-width="0.9" stroke-linecap="round"/>`;
+          paths += `<path d="${d}" fill="none" stroke="#ffe600" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round"/>`;
+          paths += `<path d="${d}" fill="none" stroke="#fffbe0" stroke-width="0.4" stroke-linecap="round"/>`;
         }
       }
       svg.innerHTML = paths;
@@ -571,7 +588,7 @@ export class GameView {
     av._boltTimer = setInterval(() => {
       if (!av.isConnected || !av.classList.contains("eyes-lightning")) { clearInterval(av._boltTimer); return; }
       drawBolts();
-    }, 55);
+    }, 65);
   }
 
   // Fast, hard-to-ignore, 100% PURE RED twin laser strike from Gotham's eyeballs onto target square(s)
