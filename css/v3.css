@@ -400,3 +400,6 @@ body.fx-rainbow::after { background: linear-gradient(120deg, rgba(255, 0, 0, .12
 .g-elo-presets button:hover { background: #473635; color: #fff; }
 .g-elo-presets button.on { background: #c92a2a; color: #fff; }
 .g-elo-tier { margin-top: 7px; font-size: 12.5px; font-weight: 700; color: #ffb8b0; text-align: center; }
+.av.bot { letter-spacing: -.5px; }
+.av.bot.lg { font-size: 20px; }
+.av.bot.xl { font-size: 23px; }

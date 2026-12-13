@@ -2,16 +2,17 @@
 // so the bots answer instantly and keep working even when the game server is offline.
 // Includes Gotham Chess: custom 1–2500 Elo, iconic lines, eye-lightning blunder takeback,
 // repeat-blunder piece laser vaporization, and winning-position stalemate laser massacre!
-import { Chess } from "./vendor/chess.js?v=bad78f1503";
-import { GameView, START_FEN, CLS } from "./gameview.js?v=bad78f1503";
-import { getEngine } from "./engine.js?v=bad78f1503";
-import { t, fa } from "./i18n.js?v=bad78f1503";
-import "./i18n3.js?v=bad78f1503";
-import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=bad78f1503";
-import { play } from "./sound.js?v=bad78f1503";
-import * as api from "./api.js?v=bad78f1503";
+import { Chess } from "./vendor/chess.js?v=a986ff8aa6";
+import { GameView, START_FEN, CLS } from "./gameview.js?v=a986ff8aa6";
+import { getEngine, MATE } from "./engine.js?v=a986ff8aa6";
+import { sacrificeInfo } from "./reviewer.js?v=a986ff8aa6";
+import { t, fa } from "./i18n.js?v=a986ff8aa6";
+import "./i18n3.js?v=a986ff8aa6";
+import { store, toast, confirmBox, sleep, esc, winPct } from "./util.js?v=a986ff8aa6";
+import { play } from "./sound.js?v=a986ff8aa6";
+import * as api from "./api.js?v=a986ff8aa6";
 
-// How each bot chooses its moves (levels match the Bale bot: club 1–11, Stockfish 21–28, Gotham 30).
+// How each bot chooses its moves (club 1–11, all 19 Stockfishes: 21–28 & 31–41, Gotham 30).
 const PLAY = {
   1: { rand: 0.45, depth: 1, skill: 0, multipv: 4 },
   2: { rand: 0.2, depth: 2, skill: 0, multipv: 3 },
@@ -20,9 +21,27 @@ const PLAY = {
   5: { elo: 1400, movetime: 350 }, 6: { elo: 1600, movetime: 400 }, 7: { elo: 1800, movetime: 450 },
   8: { elo: 2000, movetime: 500 }, 9: { elo: 2200, movetime: 600 }, 10: { elo: 2400, movetime: 700 },
   11: { elo: 2650, movetime: 900 },
-  21: { skill: 0, depth: 1, movetime: 50 }, 22: { skill: 3, depth: 2, movetime: 80 }, 23: { skill: 6, depth: 3, movetime: 100 },
-  24: { skill: 9, depth: 5, movetime: 150 }, 25: { skill: 12, depth: 8, movetime: 250 },
-  26: { skill: 15, depth: 12, movetime: 400 }, 27: { skill: 18, depth: 16, movetime: 700 }, 28: { skill: 20, movetime: 1500 },
+  // Stockfish 1 .. Stockfish 19
+  21: { rand: 0.55, skill: 0, depth: 1, multipv: 4, movetime: 30 },
+  22: { rand: 0.30, skill: 0, depth: 1, multipv: 3, movetime: 40 },
+  23: { rand: 0.14, skill: 1, depth: 1, multipv: 3, movetime: 50 },
+  24: { rand: 0.06, skill: 2, depth: 2, multipv: 2, movetime: 60 },
+  25: { skill: 3, depth: 2, movetime: 75 },
+  26: { skill: 5, depth: 3, movetime: 90 },
+  27: { skill: 6, depth: 4, elo: 1400, movetime: 110 },
+  28: { skill: 8, depth: 5, elo: 1550, movetime: 140 },
+  31: { skill: 9, depth: 6, elo: 1700, movetime: 170 },
+  32: { skill: 11, depth: 7, elo: 1850, movetime: 210 },
+  33: { skill: 12, depth: 8, elo: 2000, movetime: 260 },
+  34: { skill: 14, depth: 10, elo: 2200, movetime: 320 },
+  35: { skill: 15, depth: 11, elo: 2400, movetime: 400 },
+  36: { skill: 16, depth: 13, elo: 2600, movetime: 500 },
+  37: { skill: 17, depth: 15, elo: 2800, movetime: 620 },
+  38: { skill: 18, depth: 17, elo: 3000, movetime: 780 },
+  39: { skill: 19, depth: 19, movetime: 1000 },
+  40: { skill: 20, depth: 22, movetime: 1350 },
+  41: { skill: 20, movetime: 2000 },
+  // Gotham Chess
   30: { elo: 1660, movetime: 420 },
 };
 
@@ -45,7 +64,7 @@ function cfgForCustomElo(rawElo) {
 
 let BOTS = null;
 export async function loadBots() {
-  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=bad78f1503")).json();
+  if (!BOTS) BOTS = await (await fetch("data/bots.json?v=a986ff8aa6")).json();
   return BOTS;
 }
 export function botName(b) { return (b.title ? b.title + " " : "") + (fa() ? b.name_fa : b.name); }
@@ -71,10 +90,48 @@ function potatoMove(chess, moves) {
   return pick[Math.floor(Math.random() * pick.length)];
 }
 
+// Gotham Chess Tactical Sacrifice Hunter: scans top engine lines at full Skill 20 to spot genuine
+// sound piece/exchange sacrifices (`!!`) that achieve a better or winning position!
+async function findGothamBrilliantMove(chess, moves, elo) {
+  if (elo < 200) return null;
+  try {
+    const res = await getEngine("analysis").search({ fen: chess.fen(), depth: 12, movetime: 240, multipv: 6, skill: 20 });
+    if (!res.lines || !res.lines.length) return null;
+    const top = res.lines[0];
+    const topCp = top.cp;
+    const beforePct = winPct(topCp);
+    const matedSoon = MATE - 1000;
+    for (const line of res.lines) {
+      const candUci = line.pv && line.pv[0];
+      if (!candUci) continue;
+      const afterPct = winPct(line.cp);
+      const loss = Math.max(0, beforePct - afterPct);
+      const findsMate = (topCp < matedSoon && line.cp >= matedSoon) || (line.mate !== null && line.mate > 0 && line.mate <= 7);
+      const isSound = line === top || (loss <= 4.0 && line.cp >= topCp - 60) || findsMate;
+      const betterPos = afterPct >= 52 && line.cp >= 15;
+      const notTrivial = beforePct < 93 || findsMate;
+      if (!isSound || !betterPos || !notTrivial) continue;
+      const sac = sacrificeInfo(chess, candUci);
+      if (sac) {
+        const mv = moves.find((m) => m.lan === candUci);
+        if (mv) {
+          mv._brilliant = sac;
+          return mv;
+        }
+      }
+    }
+  } catch { /* fallback to standard move */ }
+  return null;
+}
+
 export async function botMove(chess, level, customElo = null) {
   const cfg = customElo != null ? cfgForCustomElo(customElo) : (PLAY[level] || PLAY[3]);
   const moves = chess.moves({ verbose: true });
   if (moves.length <= 1) return moves[0] || null;
+  if (level === 30) {
+    const brilliantMv = await findGothamBrilliantMove(chess, moves, customElo ?? 1660);
+    if (brilliantMv) return brilliantMv;
+  }
   if (cfg.potato && Math.random() < cfg.potato) {
     return potatoMove(chess, moves);
   }
@@ -424,35 +481,39 @@ export class LocalGame {
     return m;
   }
 
-  // Evaluate whether the user's move `legal` from `fenBefore` -> `fenAfter` is a blunder (`??`)
-  async detectBlunder(fenBefore, legal, fenAfter) {
-    const me = this.s.color;
-    const sign = me === "w" ? 1 : -1;
+  // Evaluate whether the user's move `legal` from `fenBefore` -> `fenAfter` is a blunder (`??`) or a true Brilliant sacrifice (`!!`)
+  async evaluateUserMove(fenBefore, legal, fenAfter) {
     const hangLoss = detectTacticalHang(fenBefore, legal, fenAfter);
+    const matedSoon = MATE - 1000;
     try {
       const eng = getEngine("analysis");
-      const beforeRes = await eng.search({ fen: fenBefore, depth: 9, movetime: 75, multipv: 2 });
+      const beforeRes = await eng.search({ fen: fenBefore, depth: 10, movetime: 90, multipv: 2 });
       const topBefore = beforeRes.lines[0];
       const sB = topBefore ? topBefore.cp : 0; // side-to-move in fenBefore IS `me`
       this.lastEvalCp = sB;
-      if (beforeRes.best && beforeRes.best === legal.lan) return false;
+      const isBest = !!(beforeRes.best && beforeRes.best === legal.lan);
 
-      const afterRes = await eng.search({ fen: fenAfter, depth: 9, movetime: 75, multipv: 1 });
+      const afterRes = await eng.search({ fen: fenAfter, depth: 10, movetime: 90, multipv: 1 });
       const topAfter = afterRes.lines[0];
-      // In fenAfter, side-to-move is opponent, so `me`'s score is `-topAfter.cp`
       const sA = topAfter ? -topAfter.cp : 0;
       const beforePct = winPct(sB), afterPct = winPct(sA);
-      const winLoss = beforePct - afterPct;
+      const winLoss = Math.max(0, beforePct - afterPct);
       const cpLoss = sB - sA;
-      const walksIntoMate = sA <= -90000 && sB > -90000;
-      void sign;
-      if (walksIntoMate) return true;
-      if (winLoss >= 19 && cpLoss >= 170) return true;
-      if (hangLoss >= 2 && cpLoss >= 190) return true;
-      return false;
+      const walksIntoMate = sA <= -matedSoon && sB > -matedSoon;
+      const findsForcedMate = sB < matedSoon && sA >= matedSoon;
+
+      if (!isBest && (walksIntoMate || (winLoss >= 19 && cpLoss >= 170) || (hangLoss >= 2 && cpLoss >= 190))) {
+        return { blunder: true, brilliant: null };
+      }
+
+      const nearBest = isBest || (winLoss <= 2.8 && sA >= sB - 45);
+      if (nearBest && afterPct >= 50 && (beforePct < 91 || findsForcedMate)) {
+        const sac = sacrificeInfo(new Chess(fenBefore), legal.lan);
+        if (sac) return { blunder: false, brilliant: sac };
+      }
+      return { blunder: false, brilliant: null };
     } catch {
-      // Fallback if WebAssembly Stockfish is unavailable
-      return hangLoss >= 2;
+      return { blunder: hangLoss >= 2, brilliant: null };
     }
   }
 
@@ -499,7 +560,8 @@ export class LocalGame {
     const fenAfter = this.chess.fen();
     const warned = new Set(this.s.warnedBlunders || []);
     const isExactRepeat = warned.has(exactKey);
-    const isBlunder = isExactRepeat ? true : await this.detectBlunder(fenBefore, legal, fenAfter);
+    const evalRes = isExactRepeat ? { blunder: true, brilliant: null } : await this.evaluateUserMove(fenBefore, legal, fenAfter);
+    const isBlunder = evalRes.blunder;
     if (!this.alive || this.s.over) return;
 
     if (isBlunder) {
@@ -574,9 +636,14 @@ export class LocalGame {
       return;
     }
 
-    // Not a blunder: contextual Cursed Gotham lines + Gotham's reply!
+    // Not a blunder: show Brilliant (`!!`) badge if player found a true piece sacrifice, + Gotham's reply!
     this.busyFx = false;
-    if (m && (m.piece === "r" || m.captured === "r") && Math.random() < 0.7) this.say("rook", 1);
+    if (evalRes.brilliant) {
+      const br = CLS.brilliant;
+      this.view.board.setMarks([{ sq: legal.to, color: br.color, icon: br.icon, tint: "rgba(31,183,176,.38)" }]);
+      play("good");
+      this.say(evalRes.brilliant.piece === "r" ? "brilliant_rook" : "hurt", 1, 8000);
+    } else if (m && (m.piece === "r" || m.captured === "r") && Math.random() < 0.7) this.say("rook", 1);
     else if (m && m.captured === "p" && Math.random() < 0.7) this.say("pawn", 1);
     else if (m && m.captured && Math.random() < 0.65) this.say("hurt", 1);
     this.updateUi();
@@ -596,8 +663,14 @@ export class LocalGame {
     if (left > 0) await sleep(left);
     if (!this.alive || this.s.over || this.s.moves.length !== ply || this.chess.turn() !== botColor || !mv) return;
     this.view.status("");
+    this.view.board.setMarks([]);
     const m = this.apply(mv.lan);
-    if (m && !this.s.over) {
+    if (m && mv._brilliant) {
+      const br = CLS.brilliant;
+      this.view.board.setMarks([{ sq: mv.to, color: br.color, icon: br.icon, tint: "rgba(31,183,176,.38)" }]);
+      play("good");
+      if (!this.s.over) this.say(mv._brilliant.piece === "r" ? "brilliant_rook" : "brilliant", 1, 8000);
+    } else if (m && !this.s.over) {
       if (this.bot?.gotham) {
         if (m.captured === "b") this.say("bishop", 1);
         else if (m.captured === "q") this.say("queen", 1);
@@ -784,4 +857,4 @@ export class LocalGame {
     }
   }
 }
-export const V = "bad78f1503";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "a986ff8aa6";  // the site version this file belongs to (main.js reloads the page after an update)

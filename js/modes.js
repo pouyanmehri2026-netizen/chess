@@ -1,11 +1,11 @@
 // #/modes — every game mode (King of the Hill, Atomic, Crazyhouse, Fog of War, Double Move…), the community's
 // modes, the Mode Creator, and one Play dialog for all of them: against a bot (any bot, also the Bot Creator's),
 // online (an open challenge everyone can join), or a friend (invite link).
-import * as api from "./api.js?v=bad78f1503";
-import { t, fa, extend } from "./i18n.js?v=bad78f1503";
-import "./i18n3.js?v=bad78f1503";
-import { esc, toast, store, modal, confirmBox, titleHtml } from "./util.js?v=bad78f1503";
-import { loadBots, botName } from "./local.js?v=bad78f1503";
+import * as api from "./api.js?v=a986ff8aa6";
+import { t, fa, extend } from "./i18n.js?v=a986ff8aa6";
+import "./i18n3.js?v=a986ff8aa6";
+import { esc, toast, store, modal, confirmBox, titleHtml } from "./util.js?v=a986ff8aa6";
+import { loadBots, botName } from "./local.js?v=a986ff8aa6";
 
 extend({
   modes_title: ["Game modes", "حالت‌های بازی"],
@@ -325,4 +325,4 @@ export function creator(nav, edit = null, fen = null) {
   ] });
 }
 
-export const V = "bad78f1503";
+export const V = "a986ff8aa6";

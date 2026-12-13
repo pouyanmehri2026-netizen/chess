@@ -1,5 +1,5 @@
 // Studio-synthesized PCM board audio (Chess.com wooden acoustics) + Gotham Chess lightning & iconic laser-eyes SFX.
-import { store } from "./util.js?v=bad78f1503";
+import { store } from "./util.js?v=a986ff8aa6";
 
 let ctx = null;
 let enabled = store.get("sound", true);

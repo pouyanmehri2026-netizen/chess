@@ -1,9 +1,9 @@
 // Game Review computed in the browser (same rules as the bot's server-side review):
 // Book, Best, Brilliant (sound sacrifice), Great (only good move), Excellent, Good,
 // Inaccuracy, Mistake, Miss, Blunder — with accuracy and a "played like" rating.
-import { Chess } from "./vendor/chess.js?v=bad78f1503";
-import { getEngine, MATE } from "./engine.js?v=bad78f1503";
-import { winPct } from "./util.js?v=bad78f1503";
+import { Chess } from "./vendor/chess.js?v=a986ff8aa6";
+import { getEngine, MATE } from "./engine.js?v=a986ff8aa6";
+import { winPct } from "./util.js?v=a986ff8aa6";
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const CLASSES = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
@@ -13,7 +13,7 @@ async function loadBook() {
   if (BOOK) return BOOK;
   BOOK = new Set();
   try {
-    const list = await (await fetch("data/openings.json?v=bad78f1503")).json();
+    const list = await (await fetch("data/openings.json?v=a986ff8aa6")).json();
     for (const [moves] of list) {
       if (moves.includes("#")) continue;
       const seq = moves.split(" ");
@@ -25,7 +25,7 @@ async function loadBook() {
 
 let OPENINGS = null;
 export async function openingName(sans, fa) {
-  if (!OPENINGS) { try { OPENINGS = await (await fetch("data/openings.json?v=bad78f1503")).json(); } catch { OPENINGS = []; } }
+  if (!OPENINGS) { try { OPENINGS = await (await fetch("data/openings.json?v=a986ff8aa6")).json(); } catch { OPENINGS = []; } }
   const seq = sans.join(" ");
   let best = null;
   for (const [moves, en, f] of OPENINGS) {
@@ -80,27 +80,27 @@ export function sacrificeInfo(chessBefore, uci) {
   const gain = (mv.captured ? VAL[mv.captured] : 0) + (mv.promotion ? (VAL[mv.promotion] || 9) - 1 : 0);
   const us = mover.color;
 
+  let bestSac = null;
   // 1) Direct sacrifice on `to`
   const landed = after.get(to);
   if (landed && landed.type !== "p" && landed.type !== "k") {
     const netDirect = seeOnSquare(after, to) - gain;
     if (netDirect >= 2 && couldSavePiece(chessBefore, from)) {
-      return { piece: landed.type, sq: to, net: netDirect, indirect: false };
+      bestSac = { piece: landed.type, sq: to, net: netDirect, indirect: false };
     }
   }
 
   // 2) Indirect sacrifice: voluntarily leaving another non-pawn piece (`n, b, r, q`) en prise for tactical attack
-  let bestInd = null;
   for (const row of after.board()) {
     for (const pc of row) {
       if (!pc || pc.square === to || pc.color !== us || pc.type === "p" || pc.type === "k") continue;
       const netInd = seeOnSquare(after, pc.square) - gain;
-      if (netInd >= 2 && (!bestInd || netInd > bestInd.net) && couldSavePiece(chessBefore, pc.square)) {
-        bestInd = { piece: pc.type, sq: pc.square, net: netInd, indirect: true };
+      if (netInd >= 2 && (!bestSac || netInd > bestSac.net) && couldSavePiece(chessBefore, pc.square)) {
+        bestSac = { piece: pc.type, sq: pc.square, net: netInd, indirect: true };
       }
     }
   }
-  return bestInd;
+  return bestSac;
 }
 
 export function perfRating(acc) {
