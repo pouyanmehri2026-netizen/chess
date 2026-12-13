@@ -1,7 +1,7 @@
 // Talks to the Chess bot's game server. The website itself can be hosted anywhere (GitHub Pages);
 // the server address comes from the link (?s=…), the last one that worked, or server.json in the repo.
-import { CONFIG } from "../config.js?v=115726c60c";
-import { store } from "./util.js?v=115726c60c";
+import { CONFIG } from "../config.js?v=bad78f1503";
+import { store } from "./util.js?v=bad78f1503";
 
 let base = null;
 let connecting = null;

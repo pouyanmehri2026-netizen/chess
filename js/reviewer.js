@@ -1,9 +1,9 @@
 // Game Review computed in the browser (same rules as the bot's server-side review):
 // Book, Best, Brilliant (sound sacrifice), Great (only good move), Excellent, Good,
 // Inaccuracy, Mistake, Miss, Blunder — with accuracy and a "played like" rating.
-import { Chess } from "./vendor/chess.js?v=115726c60c";
-import { getEngine, MATE } from "./engine.js?v=115726c60c";
-import { winPct } from "./util.js?v=115726c60c";
+import { Chess } from "./vendor/chess.js?v=bad78f1503";
+import { getEngine, MATE } from "./engine.js?v=bad78f1503";
+import { winPct } from "./util.js?v=bad78f1503";
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const CLASSES = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
@@ -13,7 +13,7 @@ async function loadBook() {
   if (BOOK) return BOOK;
   BOOK = new Set();
   try {
-    const list = await (await fetch("data/openings.json?v=115726c60c")).json();
+    const list = await (await fetch("data/openings.json?v=bad78f1503")).json();
     for (const [moves] of list) {
       if (moves.includes("#")) continue;
       const seq = moves.split(" ");
@@ -25,7 +25,7 @@ async function loadBook() {
 
 let OPENINGS = null;
 export async function openingName(sans, fa) {
-  if (!OPENINGS) { try { OPENINGS = await (await fetch("data/openings.json?v=115726c60c")).json(); } catch { OPENINGS = []; } }
+  if (!OPENINGS) { try { OPENINGS = await (await fetch("data/openings.json?v=bad78f1503")).json(); } catch { OPENINGS = []; } }
   const seq = sans.join(" ");
   let best = null;
   for (const [moves, en, f] of OPENINGS) {
@@ -36,21 +36,71 @@ export async function openingName(sans, fa) {
 
 const toObj = (u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
 
-function isSacrifice(chess, uci) {
-  const from = uci.slice(0, 2), to = uci.slice(2, 4);
-  const mover = chess.get(from);
-  if (!mover || mover.type === "p" || mover.type === "k") return false;
-  const cap = chess.get(to);
-  const gain = cap ? VAL[cap.type] : 0;
-  const after = new Chess(chess.fen());
-  after.move(toObj(uci));
-  const opp = after.turn();
-  const attackers = after.attackers(to, opp);
-  if (!attackers.length) return false;
-  const cheapest = Math.min(...attackers.map((sq) => VAL[after.get(sq).type]));
-  const defended = after.attackers(to, mover.color).length > 0;
-  const lost = VAL[mover.type] - (defended ? cheapest : 0);
-  return lost - gain >= 2;
+// Legal Static Exchange Evaluation on `sq`: how much net material `pos.turn()` can LEGALLY win on `sq`
+export function seeOnSquare(pos, sq, depth = 0) {
+  const victim = pos.get(sq);
+  if (!victim || victim.type === "k" || depth >= 6) return 0;
+  const legalCaps = pos.moves({ verbose: true }).filter((m) => m.to === sq);
+  if (!legalCaps.length) return 0;
+  legalCaps.sort((a, b) => (a.piece === "k" ? 99 : VAL[a.piece]) - (b.piece === "k" ? 99 : VAL[b.piece]));
+  let best = 0;
+  for (const cap of legalCaps.slice(0, 2)) {
+    const next = new Chess(pos.fen());
+    next.move(cap);
+    const promoBonus = cap.promotion ? (VAL[cap.promotion] || 9) - 1 : 0;
+    const gain = VAL[victim.type] + promoBonus - seeOnSquare(next, sq, depth + 1);
+    if (gain > best) best = gain;
+  }
+  return Math.max(0, best);
+}
+
+function couldSavePiece(chessBefore, targetSq) {
+  const moves = chessBefore.moves({ verbose: true });
+  for (const alt of moves) {
+    const gain = (alt.captured ? VAL[alt.captured] : 0) + (alt.promotion ? (VAL[alt.promotion] || 9) - 1 : 0);
+    const next = new Chess(chessBefore.fen());
+    next.move(alt);
+    if (next.isCheckmate()) return true;
+    const newSq = alt.from === targetSq ? alt.to : targetSq;
+    if (seeOnSquare(next, newSq) <= 1 && (seeOnSquare(next, alt.to) - gain) <= 1) return true;
+  }
+  return false;
+}
+
+// Chess.com-style true piece sacrifice detector (direct or indirect, legal captures only, voluntary).
+// Returns `{ piece, sq, net, indirect }` if `uci` genuinely sacrifices a piece/exchange (net >= 2), else `null`.
+export function sacrificeInfo(chessBefore, uci) {
+  const from = uci.slice(0, 2), to = uci.slice(2, 4), promo = uci[4] || undefined;
+  const mover = chessBefore.get(from);
+  if (!mover) return null;
+  const after = new Chess(chessBefore.fen());
+  let mv;
+  try { mv = after.move({ from, to, promotion: promo }); } catch { return null; }
+  if (!mv || after.isCheckmate() || after.isGameOver()) return null;
+  const gain = (mv.captured ? VAL[mv.captured] : 0) + (mv.promotion ? (VAL[mv.promotion] || 9) - 1 : 0);
+  const us = mover.color;
+
+  // 1) Direct sacrifice on `to`
+  const landed = after.get(to);
+  if (landed && landed.type !== "p" && landed.type !== "k") {
+    const netDirect = seeOnSquare(after, to) - gain;
+    if (netDirect >= 2 && couldSavePiece(chessBefore, from)) {
+      return { piece: landed.type, sq: to, net: netDirect, indirect: false };
+    }
+  }
+
+  // 2) Indirect sacrifice: voluntarily leaving another non-pawn piece (`n, b, r, q`) en prise for tactical attack
+  let bestInd = null;
+  for (const row of after.board()) {
+    for (const pc of row) {
+      if (!pc || pc.square === to || pc.color !== us || pc.type === "p" || pc.type === "k") continue;
+      const netInd = seeOnSquare(after, pc.square) - gain;
+      if (netInd >= 2 && (!bestInd || netInd > bestInd.net) && couldSavePiece(chessBefore, pc.square)) {
+        bestInd = { piece: pc.type, sq: pc.square, net: netInd, indirect: true };
+      }
+    }
+  }
+  return bestInd;
 }
 
 export function perfRating(acc) {
@@ -105,22 +155,26 @@ export async function reviewGame(startFen, ucis, onProgress, fensOverride = null
     const loss = Math.max(0, before - after);
     let bestSan = null;
     if (p.best) { try { const t = new Chess(p.fen); bestSan = t.move(toObj(p.best)).san; } catch { /* ignore */ } }
-    const sac = p.best === uci ? isSacrifice(b, uci) : false;
+    const sB = sign * p.score, sA = sign * n.score;
+    const walksIntoMate = sA <= -matedSoon && -matedSoon < sB;
+    const dropsOwnMate = sB >= matedSoon && matedSoon > sA;
+    const findsForcedMate = sB < matedSoon && sA >= matedSoon;
+    const isBest = p.best && uci === p.best;
+    const nearBest = isBest || (loss <= 2.8 && sA >= sB - 45);
+    const canBeBrilliant = nearBest && after >= 50 && (before < 91 || findsForcedMate);
+    const sac = canBeBrilliant ? !!sacrificeInfo(b, uci) : false;
     const m = b.move(toObj(uci));
     const displaySan = (sansOverride && sansOverride[i]) || m.san;
     sans.push(m.san);
     inBook = inBook && book.has(sans.join(" "));
     const r = p.roots;
     const only = r.length >= 2 && winPct(r[0]) - winPct(r[1]) >= 25;
-    const sB = sign * p.score, sA = sign * n.score;
-    const walksIntoMate = sA <= -matedSoon && -matedSoon < sB;
-    const dropsOwnMate = sB >= matedSoon && matedSoon > sA;
-    const isBest = p.best && uci === p.best;
     let cls;
     if (inBook && i < 24) cls = "book";
     else if (walksIntoMate && !isBest) cls = "blunder";
     else if (dropsOwnMate && !isBest) cls = "miss";
-    else if (isBest) cls = sac && after >= 45 && before < 97 ? "brilliant" : only && after >= 40 ? "great" : "best";
+    else if (canBeBrilliant && sac) cls = "brilliant";
+    else if (isBest) cls = only && after >= 40 ? "great" : "best";
     else if (loss < 2) cls = "excellent";
     else if (loss < 6) cls = "good";
     else if ((prev === "mistake" || prev === "blunder") && loss >= 10) cls = "miss";
