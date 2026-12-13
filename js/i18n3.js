@@ -1,6 +1,6 @@
 // Chess v2.2 texts (English / فارسی): game modes, Mode Creator, Position Editor, lobby, custom & AI bots,
 // exotic badges, board designer, admin events. Pages add their own with extend() too.
-import { extend } from "./i18n.js?v=b7ead1b0e2";
+import { extend } from "./i18n.js?v=115726c60c";
 
 extend({
   // navigation
@@ -62,4 +62,4 @@ extend({
   gotham_king_sub: ["Repeated a fatal blunder — vaporized by Gotham's laser eyes!", "سوتی مرگبار را تکرار کردی — با چشمان لیزری گاتهام پودر شدی!"],
 });
 
-export const V = "b7ead1b0e2";
+export const V = "115726c60c";

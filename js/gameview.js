@@ -1,11 +1,11 @@
 // The game screen shared by online games, bot games, spectating and Game Review:
 // player bars + clocks, the locked board, move list / history browsing, review panel, end-of-game card.
-import { Board, sqXY } from "./board.js?v=b7ead1b0e2";
-import { Chess } from "./vendor/chess.js?v=b7ead1b0e2";
-import { t, fa } from "./i18n.js?v=b7ead1b0e2";
-import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=b7ead1b0e2";
-import "./i18n3.js?v=b7ead1b0e2";
-import { play, playMove, soundOn, setSound } from "./sound.js?v=b7ead1b0e2";
+import { Board, sqXY } from "./board.js?v=115726c60c";
+import { Chess } from "./vendor/chess.js?v=115726c60c";
+import { t, fa } from "./i18n.js?v=115726c60c";
+import { esc, fmtClock, h, initials, winPct, evalText, store, titleHtml, tagHtml, showHtml, nameHtml, profileHref, modal } from "./util.js?v=115726c60c";
+import "./i18n3.js?v=115726c60c";
+import { play, playMove, soundOn, setSound } from "./sound.js?v=115726c60c";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -232,7 +232,7 @@ export class GameView {
     const W = window.innerWidth, H = window.innerHeight;
     const evalOn = !this.$(".evalbar").hidden;
     const topBot = !!this.$('.pbar[data-pos="top"].is-bot');
-    const topBarH = topBot ? (W >= 900 ? 72 : 62) : (W >= 900 ? 50 : 48);
+    const topBarH = topBot ? (W >= 900 ? 78 : 72) : (W >= 900 ? 50 : 48);
     const botBarH = W >= 900 ? 50 : 48;
     gv.style.setProperty("--bar-top", topBarH + "px");
     let size;

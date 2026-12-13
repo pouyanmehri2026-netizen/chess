@@ -1,9 +1,9 @@
 // The community chat (#/chat) and the small chat box inside online games.
-import * as api from "./api.js?v=b7ead1b0e2";
-import { t, fa } from "./i18n.js?v=b7ead1b0e2";
-import { esc, toast, sleep, nameHtml, profileHref, store, confirmBox } from "./util.js?v=b7ead1b0e2";
-import { current, isStaff, loadMe } from "./session.js?v=b7ead1b0e2";
-import { play } from "./sound.js?v=b7ead1b0e2";
+import * as api from "./api.js?v=115726c60c";
+import { t, fa } from "./i18n.js?v=115726c60c";
+import { esc, toast, sleep, nameHtml, profileHref, store, confirmBox } from "./util.js?v=115726c60c";
+import { current, isStaff, loadMe } from "./session.js?v=115726c60c";
+import { play } from "./sound.js?v=115726c60c";
 
 const L = () => (fa() ? "fa" : "en");
 const hhmm = (ts) => { const d = new Date(ts * 1000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
@@ -122,4 +122,4 @@ export class GameChat {
     return fresh.length;
   }
 }
-export const V = "b7ead1b0e2";  // the site version this file belongs to (main.js reloads the page after an update)
+export const V = "115726c60c";  // the site version this file belongs to (main.js reloads the page after an update)
